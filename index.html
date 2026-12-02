@@ -187,8 +187,9 @@ let STAFF=[
  {id:"prince",name:"Prince Dela Fiador",pos:"Marketing & Digital Media Executive",email:"fprince@ceibs.edu",phone:""},
  {id:"samuel",name:"Samuel Ocloo Dzaba",pos:"Marketing & Corporate Relations Manager",email:"osamuel@ceibs.edu",phone:""},
  {id:"anna",name:"Anna Dufie Afriyie",pos:"Research Associate & Programme Coordinator",email:"aanna@ceibs.edu",phone:"+233 54 273 2231",photo:PHOTO.anna}];
-STAFF.forEach(s=>{s.lm=s.id==="gordon"?null:"gordon";s.pw=DEMO});
-const LINE_MGRS=["gordon","daniel","celestine","prince","nicholas","anna"];
+const LM0={nicholas:"mavis",prince:"samuel"};
+STAFF.forEach(s=>{s.lm=s.id==="gordon"?null:(LM0[s.id]||"gordon");s.pw=DEMO});
+const LINE_MGRS=["samuel","mavis","celestine","daniel"];
 let DIRECTORY=[["Rebecca Etriakor","erebecca@ceibs.edu"],["Ernest Dzigbede","dernest@ceibs.edu"],["Sylvia Sam Sinkari","ssylvia@ceibs.edu"],["Saidat Asimi Lawal Mohammed","lsaidat@ceibs.edu"],["Chigozirim Chukuemeka","cchigozirim@ceibs.edu"],["Damilola Isaac Oladiipo","odamilola@ceibs.edu"],["Kofi Nyarko","nkofi@ceibs.edu"]].map(([name,email])=>({name,email}));
 const invited=()=>DIRECTORY.filter(d=>!STAFF.some(s=>s.email===d.email));
 const TYPES={annual:{n:"Annual leave",c:"#BB141A"},sick:{n:"Sick leave",c:"#1F6FEB"},compassionate:{n:"Compassionate leave",c:"#7C4DCC"},study:{n:"Study leave",max:5,c:"#0F8A7E"},compensation:{n:"Time off in lieu",c:"#E08A00"},maternity:{n:"Maternity leave",c:"#D14D8B"},paternity:{n:"Paternity leave",max:5,c:"#3D7DD8"},other:{n:"Other",c:"#8A90A0"}};
@@ -293,7 +294,7 @@ function setupForm(isNew){const ex=isNew?prof:me;const taken=new Set(STAFF.filte
  <div class="field"><label for="s_name">Full name</label><input id="s_name" value="${esc(ex.name||"")}"></div>
  <div class="row"><div class="field"><label>Work email</label><input value="${esc(ex.email||"")}" disabled></div><div class="field"><label for="s_phone">Phone number</label><input id="s_phone" value="${esc(ex.phone||"")}" placeholder="+233 ..."></div></div>
  <div class="field"><label for="s_pos">Position</label><select id="s_pos"><option value="">Choose your position</option>${POS.map(x=>`<option ${ex.pos===x.p?'selected':''} ${taken.has(x.p)&&ex.pos!==x.p?'disabled':''}>${esc(x.p)}</option>`).join("")}<option value="__other" ${other?'selected':''}>Other (type it in)</option></select><input id="s_posx" placeholder="Your position" style="margin-top:8px;${other?'':'display:none'}" value="${other?esc(ex.pos):""}"></div>
- <div class="field"><label for="s_lm">Line manager</label><select id="s_lm"><option value="">None (Executive Director only)</option>${LINE_MGRS.filter(id=>id!==(me&&me.id)).map(id=>{const m=S(id);return `<option value="${id}" ${(ex.lm||(isNew?"gordon":""))===id?'selected':''}>${esc(m.name)} · ${esc(m.pos)}</option>`}).join("")}</select><p class="note">The person who approves your leave before it goes to HR.</p></div>
+ <div class="field"><label for="s_lm">Line manager</label><select id="s_lm"><option value="">Choose your line manager</option>${LINE_MGRS.filter(id=>id!==(me&&me.id)).map(id=>{const m=S(id);return `<option value="${id}" ${ex.lm===id?'selected':''}>${esc(m.name)} · ${esc(m.pos)}</option>`}).join("")}<option value="gordon" ${ex.lm==="gordon"?'selected':''}>Prof. Gordon Kwesi Adomdza · Executive Director (for managers)</option></select><p class="note">The person who approves your leave before it goes to HR.</p></div>
  <div class="field"><label>Your colour</label><div style="display:flex;gap:8px">${COLS.map(c=>`<span class="sw ${((ex.col||COLS[0])===c)?'on':''}" data-col="${c}" style="background:${c}"></span>`).join("")}</div></div>
  <div id="s_msg"></div><button class="btn" id="s_save" ${isNew?'style="width:100%;justify-content:center"':""}>${isNew?"Finish and go to my dashboard":"Save changes"}</button>`}
 
@@ -481,7 +482,7 @@ function bind(){
   const tgt=me||prof;
   $("s_photo").onchange=()=>readPhoto($("s_photo"),d=>{tgt._photo=d;$("s_prevw").innerHTML=`<img class="av lg" src="${d}" alt="">`});
   document.querySelectorAll("[data-col]").forEach(x=>x.onclick=()=>{tgt._col=x.dataset.col;document.querySelectorAll("[data-col]").forEach(y=>y.classList.toggle("on",y===x))});
-  $("s_save").onclick=()=>{const n=v("s_name"),ph=v("s_phone"),p=v("s_pos")==="__other"?v("s_posx"):v("s_pos"),miss=[];if(!n)miss.push("full name");if(!ph)miss.push("phone number");if(!p)miss.push("position");
+  $("s_save").onclick=()=>{const n=v("s_name"),ph=v("s_phone"),p=v("s_pos")==="__other"?v("s_posx"):v("s_pos"),miss=[];if(!n)miss.push("full name");if(!ph)miss.push("phone number");if(!p)miss.push("position");if(p!=="Executive Director"&&!v("s_lm"))miss.push("line manager");
    if(miss.length){$("s_msg").innerHTML=`<div class="calc bad">Please add your ${miss.join(", ")}.</div>`;return}
    const rec=me||{id:"u"+Date.now(),email:prof.email,pw:prof.pw};Object.assign(rec,{name:n,phone:ph,pos:p,lm:v("s_lm")||null});
    if(tgt._photo)rec.photo=tgt._photo;if(tgt._col)rec.col=tgt._col;delete tgt._photo;delete tgt._col;
