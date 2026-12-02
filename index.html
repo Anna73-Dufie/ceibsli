@@ -228,7 +228,8 @@ const used=id=>reqs.filter(r=>r.staff===id&&r.type==="annual"&&r.status==="confi
 const pend=id=>reqs.filter(r=>r.staff===id&&r.type==="annual"&&(r.status==="lm"||r.status==="hr")).reduce((a,r)=>a+r.days,0);
 const bal=id=>ent(S(id))-used(id);
 const pill=s=>({lm:'<span class="pill p-wa">With line manager</span>',hr:'<span class="pill p-hr">With HR</span>',confirmed:'<span class="pill p-ok">Approved</span>',declined:'<span class="pill p-no">Declined</span>'}[s]);
-const isAdmin=()=>me&&ADMINS.includes(me.id);
+const ADMIN_EMAILS=["gadomdza@ceibs.edu","amavis@ceibs.edu","aanna@ceibs.edu"];
+const isAdmin=()=>!!me&&ADMIN_EMAILS.includes(String(me.email).toLowerCase());
 const lmQueue=()=>reqs.filter(r=>r.status==="lm"&&lmOf(S(r.staff))===me);
 const hrQueue=()=>reqs.filter(r=>r.status==="hr");
 const notify=(id,ic,t,b)=>notes.unshift({to:id,ic,t,b,at:"Just now"});
