@@ -87,7 +87,7 @@ document.addEventListener("click", async e => {
 });
 document.addEventListener("change", async e => {
   const el = e.target;
-  if (el.dataset.status) { const v = el.value; return setTask(el.dataset.status, { status: v }, v === "done" ? "Done. The team can see it." : "Updated"); }
+  if (el.dataset.status) { const v = el.value, id = el.dataset.status; await setTask(id, { status: v }, v === "done" ? "Done. The team can see it." : v === "waiting" ? "" : "Updated"); if (v === "waiting" && typeof openHo === "function" && !S.handoffs.some(h => h.task_id === id && h.status === "open")) { const tk = S.tasks.find(x => x.id === id) || {}; openHo({ task_id: id, title: "For: " + (tk.title || ""), due: tk.due && tk.due >= TODAY ? tk.due : "" }); } return; }
   if (el.dataset.note !== undefined && el.dataset.note) { return setTask(el.dataset.note, { note: el.value.trim() }, "Note saved"); }
   if (el.dataset.tplpick) { S.tplSel[S.tpl] = { ...(S.tplSel[S.tpl] || {}), [el.dataset.tplpick]: el.value }; render(); return; }
   if (el.id === "stuprog") { S.stuProg = el.value; render(); return; }

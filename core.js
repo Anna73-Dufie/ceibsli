@@ -141,7 +141,10 @@ const ic = k => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stro
 
 /* ---------- frame ---------- */
 function NAV() {
-  const L = [["overview", "Home"], ["calendar", "2027 Calendar"], ["programmes", "Programmes"], ["work", "My Work"], ["team", "Team Progress"], ["workflows", "Workflows"], ["templates", "Templates"]];
+  const L = [["overview", "Home"], ["calendar", "2027 Calendar"], ["programmes", "Programmes"], ["work", "My Work"], ["kpis", "My KPIs"], ["handoffs", "Handoffs"]];
+  if (isAdmin() || S.people.some(p => p.manager === S.me)) L.push(["kpiboard", "KPI Board"]);
+  if (isAdmin()) L.push(["kpigen", "KPI generator"]);
+  L.push(["team", "Team Progress"], ["workflows", "Workflows"], ["templates", "Templates"]);
   if (canFees()) L.push(["fees", "Students & fees"]);
   L.push(["brief", "Weekly brief"], ["people", "People"]);
   if (isAdmin()) L.push(["admin", "Admin"]);
@@ -150,7 +153,7 @@ function NAV() {
 function shell(inner) {
   const me = P(S.me), late = myTasks().filter(isLate).length, dueWeek = myTasks().filter(t => isOpen(t) && t.due >= TODAY && diff(t.due, TODAY) <= 7).length;
   return `<div class="app"><aside class="side ${S.nav ? "open" : ""}"><div class="brand"><span class="emblem"><img src="emblem-white.png" alt=""></span><div><b>CEIBS</b><span>Africa Programme Hub</span></div></div>
-   <nav aria-label="Sections">${NAV().map(([k, l]) => `<button data-view="${k}" ${S.view === k ? 'aria-current="page"' : ""}>${ic(k)}${l}${k === "work" && (late || dueWeek) ? `<span class="n">${late || dueWeek}</span>` : ""}${k === "admin" && S.resets.length ? `<span class="n" style="background:var(--red)">${S.resets.length}</span>` : ""}</button>`).join("")}</nav>
+   <nav aria-label="Sections">${NAV().map(([k, l]) => `<button data-view="${k}" ${S.view === k ? 'aria-current="page"' : ""}>${ic(k)}${l}${k === "work" && (late || dueWeek) ? `<span class="n">${late || dueWeek}</span>` : ""}${k === "handoffs" && typeof hoForMe === "function" && hoForMe().length ? `<span class="n" style="background:#E59A1A">${hoForMe().length}</span>` : ""}${k === "admin" && S.resets.length ? `<span class="n" style="background:var(--red)">${S.resets.length}</span>` : ""}</button>`).join("")}</nav>
    <div class="foot"><button class="signout" id="signout3">${ic("signout")}Sign out</button><span>2027 · Programme Office</span></div></aside>
    <div class="main"><header class="top"><button class="menu" data-nav="1" aria-label="Menu">☰</button>
     <div class="search">${ic("search")}<label class="sr" for="gs">Search</label><input id="gs" placeholder="Search programmes, tasks, people…" value="${esc(S.search)}" autocomplete="off">${S.search.length > 1 ? searchResults() : ""}</div>
@@ -167,7 +170,7 @@ function searchResults() {
 }
 function render() {
   if (!S.me) return;
-  const V = { overview: vOverview, calendar: vCalendar, programmes: vProgrammes, work: vWork, team: vTeam, workflows: vWorkflows, templates: vTemplates, fees: vFees, brief: vBrief, people: vPeople, admin: vAdmin, account: vAccount, calupdate: vCalUpdate };
+  const V = { overview: vOverview, calendar: vCalendar, programmes: vProgrammes, work: vWork, team: vTeam, workflows: vWorkflows, templates: vTemplates, fees: vFees, brief: vBrief, people: vPeople, admin: vAdmin, account: vAccount, calupdate: vCalUpdate, kpis: vKpis, handoffs: vHandoffs, kpiboard: vKpiBoard, kpigen: vKpiGen };
   if (!NAV().some(n => n[0] === S.view) && S.view !== "account" && !(S.view === "calupdate" && canPlan())) S.view = "overview";
   const a = document.activeElement, focusId = a && a.id, pos = a && a.selectionStart;
   const y = window.scrollY, real = S.me, as = isAdmin() && S.viewAs && S.viewAs !== real && ["overview", "work"].includes(S.view) && S.people.some(p => p.key === S.viewAs) ? S.viewAs : null;
