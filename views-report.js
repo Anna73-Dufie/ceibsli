@@ -3,12 +3,12 @@
 
 Object.assign(ICON, { reports: '<path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 12h7M9 16h5"/>' });
 Object.assign(S, { reports: [], repWeek: null, repTab: "mine", repOpen: null });
-const weekStart = (d = TODAY) => { const x = pd(d), w = (x.getDay() + 6) % 7; x.setDate(x.getDate() - w); return iso(x); };
-const THIS_WEEK = weekStart();
-const fmtWeek = w => `Week of ${fmt(w, { day: "numeric", month: "short", year: "numeric" })}`;
-const myReport = (w = S.repWeek || THIS_WEEK) => S.reports.find(r => r.owner === S.me && r.week_start === w);
-const teamOf = k => S.people.filter(p => p.manager === k);
-const repDue = () => { if (!P(S.me).manager) return false; const dow = (pd(TODAY).getDay() + 6) % 7; const r = myReport(THIS_WEEK); return dow >= 3 && (!r || r.status === "draft"); };
+const repWeekStart = (d = TODAY) => { const x = pd(d), w = (x.getDay() + 6) % 7; x.setDate(x.getDate() - w); return iso(x); };
+const REP_WEEK = repWeekStart();
+const repFmtWeek = w => `Week of ${fmt(w, { day: "numeric", month: "short", year: "numeric" })}`;
+const myReport = (w = S.repWeek || REP_WEEK) => S.reports.find(r => r.owner === S.me && r.week_start === w);
+const repTeamOf = k => S.people.filter(p => p.manager === k);
+const repDue = () => { if (!P(S.me).manager) return false; const dow = (pd(TODAY).getDay() + 6) % 7; const r = myReport(REP_WEEK); return dow >= 3 && (!r || r.status === "draft"); };
 const toReview = () => S.reports.filter(r => r.owner !== S.me && r.status === "submitted" && P(r.owner).manager === S.me);
 const REPF = [["did", "What I did this week", "The main things you finished or moved forward, including programme work"], ["kpis", "Progress on my KPIs", "Numbers where you have them, e.g. 18 of 25 participants confirmed"], ["blocked", "What is blocked, and who I'm waiting on", "Anything stuck, and who needs to act"], ["next_week", "My plan for next week", "The 3 to 5 things you will focus on"]];
 
@@ -28,7 +28,7 @@ const repPill = r => !r ? `<span class="pill grey"><i></i>Not started</span>` : 
 
 function repContext() {
   const K = (typeof kpisOf === "function" ? kpisOf(S.me) : []), wait = (S.handoffs || []).filter(h => h.status === "open" && h.waiting === S.me), onme = (S.handoffs || []).filter(h => h.status === "open" && h.on_whom === S.me);
-  const wk = addDays(THIS_WEEK, 6), done = myTasks().filter(t => t.status === "done" && t.done_at && t.done_at.slice(0, 10) >= THIS_WEEK && t.done_at.slice(0, 10) <= wk), due = myTasks().filter(t => isOpen(t) && t.due <= addDays(wk, 7));
+  const wk = addDays(REP_WEEK, 6), done = myTasks().filter(t => t.status === "done" && t.done_at && t.done_at.slice(0, 10) >= REP_WEEK && t.done_at.slice(0, 10) <= wk), due = myTasks().filter(t => isOpen(t) && t.due <= addDays(wk, 7));
   return { K, wait, onme, done, due };
 }
 function repDraftText(c) {
@@ -36,13 +36,13 @@ function repDraftText(c) {
     did: c.done.length ? c.done.map(t => `• ${t.title}${SID[t.session_id] ? " (" + (SID[t.session_id].short || SID[t.session_id].programme) + ")" : ""}`).join("\n") : "",
     kpis: c.K.map(k => `• ${k.title}: ${k.current ?? "?"}${k.unit ? " " + k.unit : ""}${k.target !== null && k.target !== undefined ? " of " + k.target : ""} (${kStat(k.status)[1].toLowerCase()})`).join("\n"),
     blocked: c.wait.map(h => `• Waiting on ${P(h.on_whom).short}: ${h.title}`).join("\n"),
-    next_week: c.due.filter(t => t.due > addDays(THIS_WEEK, 6)).slice(0, 6).map(t => `• ${t.title} (by ${fmt(t.due)})`).join("\n")
+    next_week: c.due.filter(t => t.due > addDays(REP_WEEK, 6)).slice(0, 6).map(t => `• ${t.title} (by ${fmt(t.due)})`).join("\n")
   };
 }
 function repForm(r) {
-  const c = repContext(), auto = repDraftText(c), mgr = P(S.me).manager, team = teamOf(S.me), w = S.repWeek || THIS_WEEK;
+  const c = repContext(), auto = repDraftText(c), mgr = P(S.me).manager, team = repTeamOf(S.me), w = S.repWeek || REP_WEEK;
   const val = f => esc(r ? (r[f] || "") : (auto[f] || ""));
-  return `<section class="card"><div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:center;margin-bottom:10px"><div><h2 class="ch">${fmtWeek(w)}</h2><div class="rep-chain">${who(S.me, "xs")} → ${mgr ? who(mgr, "xs") : "—"}${mgr && P(mgr).manager ? ` → ${who(P(mgr).manager, "xs")} <span>(via ${esc(P(mgr).short)}'s team summary)</span>` : ""}</div></div>${repPill(r)}</div>
+  return `<section class="card"><div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:center;margin-bottom:10px"><div><h2 class="ch">${repFmtWeek(w)}</h2><div class="rep-chain">${who(S.me, "xs")} → ${mgr ? who(mgr, "xs") : "—"}${mgr && P(mgr).manager ? ` → ${who(P(mgr).manager, "xs")} <span>(via ${esc(P(mgr).short)}'s team summary)</span>` : ""}</div></div>${repPill(r)}</div>
    ${r && r.status !== "draft" ? repView(r, true) : `<div class="rep-f">
     ${!r ? `<div class="rep-ctx">I've started it for you from this week: <b>${plural(c.done.length, "task")} done</b>, <b>${plural(c.K.length, "KPI")}</b>, <b>${plural(c.wait.length, "handoff")}</b> you're waiting on${c.onme.length ? `, and <b>${c.onme.length}</b> waiting on you` : ""}. Edit it in your own words.</div>` : ""}
     ${REPF.map(([k, l, h]) => `<div><label for="rp-${k}">${l}<small>${h}</small></label><textarea class="textarea" id="rp-${k}">${val(k)}</textarea></div>`).join("")}
@@ -58,24 +58,24 @@ function repView(r, own) {
    ${own && r.status === "submitted" ? `<button class="more" style="margin-top:8px;font-size:13px" data-repunsend="${r.id}">Take it back to edit</button>` : ""}</div>`;
 }
 function vReports() {
-  const team = teamOf(S.me), w = S.repWeek || THIS_WEEK, tabs = [...(P(S.me).manager ? [["mine", "My report"]] : []), ...(team.length ? [["team", `My team · ${toReview().length} to review`]] : []), ...(P(S.me).manager ? [["past", "Past reports"]] : [])];
+  const team = repTeamOf(S.me), w = S.repWeek || REP_WEEK, tabs = [...(P(S.me).manager ? [["mine", "My report"]] : []), ...(team.length ? [["team", `My team · ${toReview().length} to review`]] : []), ...(P(S.me).manager ? [["past", "Past reports"]] : [])];
   if (!tabs.length) return `<div class="head"><div><h1>Weekly report</h1></div></div><section class="card"><p class="empty">Nobody reports to you yet.</p></section>`;
   if (!tabs.some(t => t[0] === S.repTab)) S.repTab = tabs[0][0];
   let body = "";
   if (S.repTab === "mine") body = repForm(myReport(w));
-  if (S.repTab === "past") { const L = S.reports.filter(r => r.owner === S.me).sort((a, b) => b.week_start.localeCompare(a.week_start)); body = `<section class="card">${L.length ? L.map(r => `<button class="rep-row" data-repweek="${r.week_start}"><b>${fmtWeek(r.week_start)}</b>${repPill(r)}<span class="muted">›</span></button>`).join("") : '<p class="empty">No reports yet.</p>'}</section>`; }
+  if (S.repTab === "past") { const L = S.reports.filter(r => r.owner === S.me).sort((a, b) => b.week_start.localeCompare(a.week_start)); body = `<section class="card">${L.length ? L.map(r => `<button class="rep-row" data-repweek="${r.week_start}"><b>${repFmtWeek(r.week_start)}</b>${repPill(r)}<span class="muted">›</span></button>`).join("") : '<p class="empty">No reports yet.</p>'}</section>`; }
   if (S.repTab === "team") {
     const open = S.repOpen && S.reports.find(r => r.id === S.repOpen);
-    if (open) body = `<section class="card"><button class="more" data-repclose="1" style="font-size:13px">← Back to my team</button><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin:8px 0"><h2 class="ch">${esc(P(open.owner).name)} · ${fmtWeek(open.week_start)}</h2>${repPill(open)}</div>${repView(open)}
+    if (open) body = `<section class="card"><button class="more" data-repclose="1" style="font-size:13px">← Back to my team</button><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin:8px 0"><h2 class="ch">${esc(P(open.owner).name)} · ${repFmtWeek(open.week_start)}</h2>${repPill(open)}</div>${repView(open)}
       <div class="field" style="margin-top:14px"><label for="rp-cmt">Your comment (optional)</label><textarea class="textarea" id="rp-cmt" rows="2" placeholder="Feedback, a decision, or a next step">${esc(open.manager_comment || "")}</textarea></div>
       <div style="display:flex;gap:8px"><button class="btn red" data-repreview="${open.id}">${open.status === "reviewed" ? "Save comment" : "Mark reviewed"}</button></div></section>`;
     else {
-      const weeks = [...new Set([THIS_WEEK, addDays(THIS_WEEK, -7), ...S.reports.filter(r => team.some(p => p.key === r.owner)).map(r => r.week_start)])].sort().reverse().slice(0, 6);
-      body = weeks.map(wk => `<div class="k-group">${fmtWeek(wk)}</div><section class="card" style="padding:4px 12px">${team.map(p => { const r = S.reports.find(x => x.owner === p.key && x.week_start === wk && x.status !== "draft"); return `<button class="rep-row" ${r ? `data-repopen="${r.id}"` : "disabled"}><span class="who" style="gap:10px">${av(p.key)}<span><b style="display:block">${esc(p.name)}</b><span class="muted" style="font-size:12.5px">${esc(p.title)}${teamOf(p.key).length ? " · includes team summary" : ""}</span></span></span>${repPill(r)}<span class="muted">${r ? "›" : ""}</span></button>`; }).join("")}</section>`).join("");
+      const weeks = [...new Set([REP_WEEK, addDays(REP_WEEK, -7), ...S.reports.filter(r => team.some(p => p.key === r.owner)).map(r => r.week_start)])].sort().reverse().slice(0, 6);
+      body = weeks.map(wk => `<div class="k-group">${repFmtWeek(wk)}</div><section class="card" style="padding:4px 12px">${team.map(p => { const r = S.reports.find(x => x.owner === p.key && x.week_start === wk && x.status !== "draft"); return `<button class="rep-row" ${r ? `data-repopen="${r.id}"` : "disabled"}><span class="who" style="gap:10px">${av(p.key)}<span><b style="display:block">${esc(p.name)}</b><span class="muted" style="font-size:12.5px">${esc(p.title)}${repTeamOf(p.key).length ? " · includes team summary" : ""}</span></span></span>${repPill(r)}<span class="muted">${r ? "›" : ""}</span></button>`; }).join("")}</section>`).join("");
     }
   }
   return `<div class="head"><div><h1>Weekly report</h1><p>Each person reports to their line manager every Friday. Line managers review their team's reports and send a team summary to Prof.</p></div>
-   ${S.repTab === "mine" ? `<div class="seg" role="group" aria-label="Week"><button data-repweek="${addDays(w, -7)}">‹</button><button aria-pressed="true">${w === THIS_WEEK ? "This week" : fmt(w)}</button><button data-repweek="${addDays(w, 7)}" ${w >= THIS_WEEK ? "disabled" : ""}>›</button></div>` : ""}</div>
+   ${S.repTab === "mine" ? `<div class="seg" role="group" aria-label="Week"><button data-repweek="${addDays(w, -7)}">‹</button><button aria-pressed="true">${w === REP_WEEK ? "This week" : fmt(w)}</button><button data-repweek="${addDays(w, 7)}" ${w >= REP_WEEK ? "disabled" : ""}>›</button></div>` : ""}</div>
   <div class="toolbar"><div class="seg" role="group" aria-label="Reports">${tabs.map(([k, l]) => `<button data-reptab="${k}" aria-pressed="${S.repTab === k}">${l}</button>`).join("")}</div></div>${body}`;
 }
 
@@ -91,11 +91,11 @@ document.addEventListener("click", async e => {
   const t = e.target.closest("[data-reptab],[data-repweek],[data-repsave],[data-repopen],[data-repclose],[data-repreview],[data-repunsend]"); if (!t) return; const d = t.dataset;
   if (d.reptab && !d.view) { S.repTab = d.reptab; S.repOpen = null; render(); return; }
   if (d.reptab && d.view) { S.repTab = d.reptab; return; }
-  if (d.repweek) { S.repWeek = d.repweek > THIS_WEEK ? THIS_WEEK : d.repweek; S.repTab = "mine"; render(); return; }
+  if (d.repweek) { S.repWeek = d.repweek > REP_WEEK ? REP_WEEK : d.repweek; S.repTab = "mine"; render(); return; }
   if (d.repopen) { S.repOpen = d.repopen; render(); window.scrollTo(0, 0); return; }
   if (d.repclose) { S.repOpen = null; render(); return; }
   if (d.repsave) {
-    const w = S.repWeek || THIS_WEEK, row = { owner: S.me, week_start: w, status: d.repsave }; for (const [k] of [...REPF, ["team_summary"]]) { const el = $("#rp-" + k); if (el) row[k] = el.value.trim() || null; }
+    const w = S.repWeek || REP_WEEK, row = { owner: S.me, week_start: w, status: d.repsave }; for (const [k] of [...REPF, ["team_summary"]]) { const el = $("#rp-" + k); if (el) row[k] = el.value.trim() || null; }
     if (d.repsave === "submitted" && !row.did) { toast("Add a line on what you did this week first."); $("#rp-did").focus(); return; }
     const ex = myReport(w); const q = ex ? sb.from("hub_reports").update(row).eq("id", ex.id) : sb.from("hub_reports").insert(row);
     const { data, error } = await q.select().single(); if (error) return toast(error.message);
