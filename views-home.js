@@ -21,7 +21,7 @@ function spark(vals, c) {
 /* the panel that changes with each person's job */
 function roleCard() {
   const k = S.me, me = P(k);
-  if (["anna", "nicholas", "mavis"].includes(k) && canFees()) {
+  if (["anna", "nicholas"].includes(k) && canFees()) {
     const L = S.students, owe = x => bal(x) > 0;
     const groups = [
       ["Overdue", "var(--red)", L.filter(x => owe(x) && x.due_date && x.due_date < TODAY)],
@@ -127,7 +127,7 @@ function vOverview() {
   const R = [];
   if (appr.length) R.push([fmt(appr[0].due), `${plural(appr.length, "task")} waiting for your approval`, "High", "work"]);
   if (late.length) R.push(["Now", `${plural(late.length, "overdue task")} to clear`, "High", "work"]);
-  if (canFees() && ["anna", "nicholas", "mavis"].includes(S.me)) {
+  if (canFees() && ["anna", "nicholas"].includes(S.me)) {
     const owing = S.students.filter(x => bal(x) > 0 && x.due_date && x.due_date <= addDays(TODAY, 14));
     if (S.me === "anna" && owing.length) R.push(["Fees", `Remind ${plural(owing.length, "student")} with a balance`, owing.some(x => x.due_date < TODAY) ? "High" : "Low", "fees"]);
     const ver = S.students.filter(x => Number(x.paid) > 0 && !x.verified_by).length;
