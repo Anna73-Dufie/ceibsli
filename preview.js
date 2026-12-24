@@ -38,6 +38,7 @@ render = function () {
       if (as && P(S.me).access === "admin") {
         const p = S.people.find(x => x.key === as || (x.email || "").toLowerCase() === as || (x.alt_emails || []).map(e => e.toLowerCase()).includes(as));
         if (p && p.key !== S.me) { S.preview = p.key; S.kpiFor = null; S.view = "board"; }
+        else if (!p) setTimeout(() => toast("That person isn't set up in Flow yet, so you're seeing your own view. Add them under People."), 400);
       }
       if (as) { u.searchParams.delete("as"); history.replaceState(null, "", u.pathname + u.search + (u.hash || "#board")); }
     } catch (_) { }
