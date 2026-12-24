@@ -54,8 +54,8 @@ function pvAfter(real, k) {
   const top = document.querySelector(".top .sp");
   if (top && !document.getElementById("pvSel")) top.insertAdjacentHTML("afterend", `<div class="pv-pick"><label class="sr" for="pvSel">Preview as</label><select id="pvSel"><option value="">👁 Preview as…</option>${S.people.filter(p => p.key !== real).map(p => `<option value="${p.key}" ${k === p.key ? "selected" : ""}>${esc(p.short)} · ${esc(p.title)}</option>`).join("")}</select></div>`);
 }
-document.addEventListener("change", e => { if (e.target.id === "pvSel") { S.preview = e.target.value || null; S.kpiFor = null; S.view = "overview"; render(); window.scrollTo(0, 0); } });
+document.addEventListener("change", e => { if (e.target.id === "pvSel") { S.preview = e.target.value || null; S.kpiFor = null; S.view = "board"; render(); window.scrollTo(0, 0); } });
 document.addEventListener("click", e => { if (e.target.closest("[data-pvexit]")) { S.preview = null; S.kpiFor = null; render(); window.scrollTo(0, 0); } }, true);
 /* the older "See someone's Home" buttons now open the full preview */
 viewAsBar = () => "";
-document.addEventListener("click", e => { const b = e.target.closest("[data-viewas]"); if (!b) return; e.stopPropagation(); e.preventDefault(); S.viewAs = null; S.preview = b.dataset.viewas || null; S.kpiFor = null; S.view = "overview"; render(); window.scrollTo(0, 0); }, true);
+document.addEventListener("click", e => { const b = e.target.closest("[data-viewas]"); if (!b) return; e.stopPropagation(); e.preventDefault(); S.viewAs = null; S.preview = b.dataset.viewas || null; S.kpiFor = null; S.view = "board"; render(); window.scrollTo(0, 0); }, true);

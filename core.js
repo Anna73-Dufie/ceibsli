@@ -35,7 +35,7 @@ const MONTHS = ["January", "February", "March", "April", "May", "June", "July", 
 /* ---------- state ---------- */
 const S = {
   recovery: RECOVERY_LINK, resets: [], member: null, me: null, people: [], sessions: [], tasks: [], steps: [], workflows: [], students: [], vendors: [], faculty: [], accounts: [],
-  view: "overview", month: null, fam: "all", calView: "list", pgm: null, mod: null, wf: "classroom", tpl: null, tplSel: {}, team: "30",
+  view: "board", month: null, fam: "all", calView: "list", pgm: null, mod: null, wf: "classroom", tpl: null, tplSel: {}, team: "30",
   workTab: "week", viewAs: null, briefFor: null, ptab: "team", q: "", search: "", nav: false, menu: false, drawer: null, drawerMode: "view", open: {}, stuProg: "all"
 };
 let SID = {};
@@ -141,9 +141,9 @@ const ic = k => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stro
 
 /* ---------- frame ---------- */
 function NAV() {
-  const L = [["overview", "Home"], ["board", "My workspace"], ["calendar", "2027 Calendar"], ["programmes", "Programmes"], ["work", "My Work"], ["kpis", "My KPIs"], ["handoffs", "Handoffs"], ["reports", "Weekly report"]];
-  if (isAdmin() || S.people.some(p => p.manager === S.me)) L.push(["kpiboard", "KPI Board"]);
-  if (isAdmin()) L.push(["kpigen", "KPI generator"]);
+  const L = [["board", "My workspace"], ["kpis", "My KPIs"], ["work", "My Work"], ["handoffs", "Handoffs"], ["reports", "Weekly report"]];
+  if (isAdmin() || S.people.some(p => p.manager === S.me)) L.push(["kpiboard", "Team KPIs"]);
+  L.push(["overview", "Programme overview"], ["calendar", "2027 Calendar"], ["programmes", "Programmes"]);
   L.push(["team", "Team Progress"], ["workflows", "Workflows"], ["templates", "Templates"]);
   if (canFees()) L.push(["fees", "Students & fees"]);
   L.push(["brief", "Weekly brief"], ["people", "People"]);
@@ -171,7 +171,7 @@ function searchResults() {
 function render() {
   if (!S.me) return;
   const V = { overview: vOverview, calendar: vCalendar, programmes: vProgrammes, work: vWork, team: vTeam, workflows: vWorkflows, templates: vTemplates, fees: vFees, brief: vBrief, people: vPeople, admin: vAdmin, account: vAccount, calupdate: vCalUpdate, kpis: vKpis, reports: vReports, board: vBoard, handoffs: vHandoffs, kpiboard: vKpiBoard, kpigen: vKpiGen };
-  if (!NAV().some(n => n[0] === S.view) && S.view !== "account" && !(S.view === "calupdate" && canPlan())) S.view = "overview";
+  if (!NAV().some(n => n[0] === S.view) && S.view !== "account" && !(S.view === "calupdate" && canPlan()) && !(S.view === "kpigen" && isAdmin())) S.view = "board";
   const a = document.activeElement, focusId = a && a.id, pos = a && a.selectionStart;
   const y = window.scrollY, real = S.me, as = isAdmin() && S.viewAs && S.viewAs !== real && ["overview", "work"].includes(S.view) && S.people.some(p => p.key === S.viewAs) ? S.viewAs : null;
   let inner; if (as) { S.me = as; try { inner = (V[S.view] || vOverview)(); } finally { S.me = real; } } else inner = (V[S.view] || vOverview)();
@@ -213,7 +213,7 @@ new MutationObserver(authEnhance).observe(document.getElementById("app") || docu
 function signinArt(h, p) { return `<section class="signin-art"><img class="logo" src="logo-white.png" alt="CEIBS"><div><h1>${h}</h1><p>${p}</p></div><small>CEIBS Africa · Programme Office · 2027</small></section>`; }
 async function signOut() {
   try { await sb.auth.signOut({ scope: "local" }); } catch (_) { }
-  S.me = null; S.menu = false; S.nav = false; S.view = "overview"; S.search = "";
+  S.me = null; S.menu = false; S.nav = false; S.view = "board"; S.search = "";
   try { history.replaceState(null, "", location.pathname); } catch (_) { }
   window.scrollTo(0, 0); vSignIn("", "You've signed out.");
 }
@@ -317,7 +317,7 @@ async function boot() {
   const tok = await sb.rpc("my_calendar_token"); S.member.cal_token = tok.data || "";
   try { await loadAll(); } catch (e) { $("#app").innerHTML = `<div class="page"><p class="empty">The Hub could not load: ${esc(e.message)}. Refresh to try again.</p></div>`; return; }
   if (m.must_reset || S.recovery) return vSetPassword();
-  const h = (location.hash || "").slice(1); if (NAV().some(n => n[0] === h) || h === "account" || (h === "calupdate" && canPlan())) S.view = h;
+  const h = (location.hash || "").slice(1); if (NAV().some(n => n[0] === h) || h === "account" || (h === "calupdate" && canPlan()) || (h === "kpigen" && isAdmin())) S.view = h;
   if (!S.month) { const n = nextSession()[0]; S.month = n ? Number(n.start_date.slice(5, 7)) : 1; if (TODAY.slice(0, 4) === "2027") S.month = Number(TODAY.slice(5, 7)); }
   if (isAdmin()) { const [{ data }, rr] = await Promise.all([sb.rpc("hub_accounts"), S.me !== "anna" ? Promise.resolve({ data: [] }) : sb.from("hub_reset_requests").select("*").is("resolved_at", null).order("created_at", { ascending: false })]); S.accounts = data || []; S.resets = rr.data || []; }
   render(); subscribe();

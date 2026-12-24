@@ -102,7 +102,7 @@ function kpiCard(k) {
   const own = k.owner === S.me, mg = manages(k.owner), pct = kPct(k), hist = S.kHist[k.id];
   const target = k.target !== null && k.target !== undefined ? withUnit(k.target, k.unit) : (k.target_text || "—");
   const links = S.handoffs.filter(h => h.kpi_id === k.id && h.status === "open");
-  return `<article class="k-card"><div class="k-top"><div style="min-width:0">${k.area ? `<span class="chip" style="margin-bottom:6px;display:inline-block">${esc(k.area)}</span>` : ""}<h3>${esc(k.title)}</h3>${k.measure ? `<div class="k-meas">${esc(k.measure)}</div>` : ""}</div>
+  return `<article class="k-card"><div class="k-top"><div style="min-width:0">${k.area ? `<span class="chip" style="margin-bottom:6px;display:inline-block">${esc(k.area)}</span>` : ""}${k.source === "draft" ? ` <span class="chip" style="margin-bottom:6px;display:inline-block;background:#FFF4D6;color:#8A5A00">Draft · for Prof's review</span>` : ""}<h3>${esc(k.title)}</h3>${k.measure ? `<div class="k-meas">${esc(k.measure)}</div>` : ""}</div>
    <div class="k-acts">${statPill(k)}${mg ? `<button class="k-ib" data-kedit="${k.id}" aria-label="Edit KPI">${kIcon('<path d="M4 20h4L19 9l-4-4L4 16z"/>')}</button>` : ""}</div></div>
    <div class="k-nums"><span>Target <b>${esc(target)}</b>${k.direction === "down" && k.target !== null ? " or less" : ""}</span><span>Now <b>${withUnit(k.current, k.unit)}</b></span><span>${esc(k.period_label || (PERIODS.find(p => p[0] === k.period) || [, ""])[1])}</span>${k.due ? `<span>By ${fmtY(k.due)}</span>` : ""}${!own ? `<span>${who(k.owner, "xs")}</span>` : ""}</div>
    ${pct !== null ? `<div class="k-bar"><span class="prog ${kTone(k)}"><i style="width:${pct}%"></i></span><span class="pct">${pct}%</span></div>` : ""}
@@ -151,7 +151,7 @@ function vKpiBoard() {
   const proj = [...new Set(all.map(k => k.project).filter(Boolean))];
   const depts = [...DEPTS, ...new Set(vis.map(p => p.dept).filter(d => !DEPTS.includes(d)))].filter(d => vis.some(p => p.dept === d));
   return `<div class="head"><div><h1>KPI Board</h1><p>${isAdmin() ? "Every department, following the organogram." : "The people who report to you."} Tap someone to see and update their KPIs.</p></div>
-   <div style="display:flex;gap:8px;flex-wrap:wrap">${isAdmin() ? `<button class="btn" data-view="kpigen">KPI generator</button>` : ""}<button class="btn red" data-knew="">Add a KPI</button></div></div>
+   <div style="display:flex;gap:8px;flex-wrap:wrap">${isAdmin() ? `<button class="btn" data-view="kpigen" title="Draft KPIs for a new event or project with AI">Draft KPIs with AI</button>` : ""}<button class="btn red" data-knew="">Add a KPI</button></div></div>
   ${kTiles(all)}
   ${proj.length ? `<p class="muted" style="margin:-6px 0 14px;font-size:13px">Projects with KPIs: ${proj.map(esc).join(" · ")}</p>` : ""}
   ${depts.map(d => { const ppl = vis.filter(p => p.dept === d), L = all.filter(k => ppl.some(p => p.key === k.owner)), c = kSummary(L); return `<section class="k-dept"><h2>${esc(d)} <span class="muted" style="font-weight:500;font-size:13px">${plural(ppl.length, "person", "people")} · ${plural(L.length, "KPI")}${c.avg !== null ? ` · ${c.avg}% average` : ""}</span></h2><div class="card" style="padding:4px 0">${ppl.map(personRow).join("")}</div></section>`; }).join("")}`;
