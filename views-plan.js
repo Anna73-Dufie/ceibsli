@@ -1,4 +1,4 @@
-/* CEIBS Africa Programme Hub · Overview, 2027 Calendar, Programmes, session panel */
+/* CEIBS Africa Flow · Overview, 2027 Calendar, Programmes, session panel */
 "use strict";
 
 /* ---------- shared pieces ---------- */

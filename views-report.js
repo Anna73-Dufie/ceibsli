@@ -1,4 +1,4 @@
-/* CEIBS Africa Programme Hub · weekly reports: each person reports to their line manager; line managers report to Prof */
+/* CEIBS Africa Flow · weekly reports: each person reports to their line manager; line managers report to Prof */
 "use strict";
 
 Object.assign(ICON, { reports: '<path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 12h7M9 16h5"/>' });

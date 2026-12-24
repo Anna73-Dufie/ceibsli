@@ -1,4 +1,4 @@
-/* CEIBS Africa Programme Hub · My Work, Team Progress, Workflows, Weekly brief */
+/* CEIBS Africa Flow · My Work, Team Progress, Workflows, Weekly brief */
 "use strict";
 
 /* ---------- My Work ---------- */

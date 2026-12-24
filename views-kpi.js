@@ -1,4 +1,4 @@
-/* CEIBS Africa Programme Hub · KPI tracker, handoffs and KPI generator */
+/* CEIBS Africa Flow · KPI tracker, handoffs and KPI generator */
 "use strict";
 
 const DEPTS = ["Executive Office", "Academic Services", "Executive Education", "Marketing", "Finance & Admin", "Experience & Events"];
@@ -161,7 +161,7 @@ function vKpiBoard() {
 function hoItem(h) {
   const forMe = h.on_whom === S.me, mineW = h.waiting === S.me, late = h.status === "open" && h.due && h.due < TODAY, t = h.task_id ? S.tasks.find(x => x.id === h.task_id) : null, k = h.kpi_id ? S.kpis.find(x => x.id === h.kpi_id) : null;
   const arrow = kIcon('<path d="M5 12h14M13 6l6 6-6 6"/>');
-  const mail = P(h.on_whom).email ? `mailto:${P(h.on_whom).email}?subject=${encodeURIComponent("Quick reminder: " + h.title)}&body=${encodeURIComponent(`Hi ${P(h.on_whom).short},\n\nJust following up on "${h.title}"${h.due ? ", needed by " + fmtL(h.due) : ""}. It is on the Programme Hub under Handoffs.\n\nThank you,\n${P(S.me).short}`)}` : "";
+  const mail = P(h.on_whom).email ? `mailto:${P(h.on_whom).email}?subject=${encodeURIComponent("Quick reminder: " + h.title)}&body=${encodeURIComponent(`Hi ${P(h.on_whom).short},\n\nJust following up on "${h.title}"${h.due ? ", needed by " + fmtL(h.due) : ""}. It is on CEIBS Africa Flow under Handoffs.\n\nThank you,\n${P(S.me).short}`)}` : "";
   return `<div class="ho"><span class="ho-path">${av(h.waiting, "sm")}${arrow}${av(h.on_whom, "sm")}</span>
    <div style="min-width:0"><h4>${esc(h.title)}</h4>
     <div class="meta"><span><b style="color:var(--ink-2)">${esc(P(h.waiting).short)}</b> is waiting on <b style="color:var(--ink-2)">${esc(P(h.on_whom).short)}</b></span><span class="chip">${HOKIND[h.kind]}</span>${h.due ? `<span style="${late ? "color:var(--red);font-weight:600" : ""}">${late ? "Was needed " : "Needed by "}${fmtW(h.due)}</span>` : ""}${h.status === "open" ? `<span>Open ${ago(h.created_at)}</span>` : `<span>${h.status === "done" ? "Done" : "Couldn't be done"} ${h.resolved_at ? fmt(h.resolved_at.slice(0, 10)) : ""}</span>`}

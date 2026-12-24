@@ -1,4 +1,4 @@
-/* CEIBS Africa Programme Hub · Templates, Students & fees, People, Admin, My account */
+/* CEIBS Africa Flow · Templates, Students & fees, People, Admin, My account */
 "use strict";
 
 /* ---------- templates ---------- */
@@ -144,6 +144,6 @@ function vAccount() {
     <hr style="border:0;border-top:1px solid var(--line);margin:20px 0"><h2 class="ch" style="margin-bottom:12px">Change password</h2><form id="pwform"><div class="field"><label for="np">New password</label><input class="input" id="np" type="password" autocomplete="new-password"></div><div class="err" id="pwerr"></div><button class="btn" type="submit">Change password</button></form>
     <hr style="border:0;border-top:1px solid var(--line);margin:20px 0"><button class="btn" id="signout2">Sign out</button></section>
    <section class="card"><h2 class="ch" style="margin-bottom:8px">Reminders on your phone</h2><p class="muted" style="margin-bottom:14px">Subscribe once and your Hub tasks appear in your own calendar, with an alert the day before and two days before.</p>
-    <div style="display:flex;flex-direction:column;gap:8px"><a class="btn" href="${web}">iPhone or Mac</a><a class="btn" target="_blank" rel="noopener" href="https://outlook.office.com/calendar/0/addfromweb?url=${encodeURIComponent(feed)}&name=${encodeURIComponent("Programme Hub")}">Outlook (CEIBS email)</a><a class="btn" target="_blank" rel="noopener" href="https://calendar.google.com/calendar/r?cid=${encodeURIComponent(web)}">Google Calendar or Android</a></div>
+    <div style="display:flex;flex-direction:column;gap:8px"><a class="btn" href="${web}">iPhone or Mac</a><a class="btn" target="_blank" rel="noopener" href="https://outlook.office.com/calendar/0/addfromweb?url=${encodeURIComponent(feed)}&name=${encodeURIComponent("CEIBS Africa Flow")}">Outlook (CEIBS email)</a><a class="btn" target="_blank" rel="noopener" href="https://calendar.google.com/calendar/r?cid=${encodeURIComponent(web)}">Google Calendar or Android</a></div>
     <p class="muted" style="font-size:12.5px;margin-top:12px">This link is personal; please don't share it.</p></section></div>`;
 }

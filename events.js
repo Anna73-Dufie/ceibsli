@@ -1,4 +1,4 @@
-/* CEIBS Africa Programme Hub · events */
+/* CEIBS Africa Flow · events */
 "use strict";
 function after() { }
 async function uploadPhoto(key, file) {
@@ -80,8 +80,8 @@ document.addEventListener("click", async e => {
     const { data } = await sb.rpc("hub_accounts"); S.accounts = data || S.accounts;
     const done = S.resets.filter(r => r.person === p.key); if (done.length) { await sb.from("hub_reset_requests").update({ resolved_at: new Date().toISOString(), resolved_by: S.me }).in("id", done.map(r => r.id)); S.resets = S.resets.filter(r => r.person !== p.key); }
     render();
-    const msg = `Hi ${p.short},\n\nYou now have access to the CEIBS Africa Programme Hub.\n\nOpen: ${location.origin}\nEmail: ${p.email}\nTemporary password: ${pw}\n\nYou'll choose your own password the first time you sign in. On your phone, open the link and use "Add to Home Screen".\n\nAnna`;
-    const b = $("#adminmsg"); b.hidden = false; b.innerHTML = `<b>${esc(p.short)}: ${d.createacc ? "account created" : "password reset"}.</b> Send this to them:<textarea class="letter" id="invmsg" readonly style="min-height:180px;background:#fff">${esc(msg)}</textarea><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" data-copyid="invmsg">${ic("copy")} Copy</button><a class="btn" href="mailto:${esc(p.email)}?subject=${encodeURIComponent("Your Programme Hub access")}&body=${encodeURIComponent(msg)}">${ic("mail")} Email</a></div>`;
+    const msg = `Hi ${p.short},\n\nYou now have access to the CEIBS Africa Flow.\n\nOpen: ${location.origin}\nEmail: ${p.email}\nTemporary password: ${pw}\n\nYou'll choose your own password the first time you sign in. On your phone, open the link and use "Add to Home Screen".\n\nAnna`;
+    const b = $("#adminmsg"); b.hidden = false; b.innerHTML = `<b>${esc(p.short)}: ${d.createacc ? "account created" : "password reset"}.</b> Send this to them:<textarea class="letter" id="invmsg" readonly style="min-height:180px;background:#fff">${esc(msg)}</textarea><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" data-copyid="invmsg">${ic("copy")} Copy</button><a class="btn" href="mailto:${esc(p.email)}?subject=${encodeURIComponent("Your CEIBS Africa Flow access")}&body=${encodeURIComponent(msg)}">${ic("mail")} Email</a></div>`;
     return;
   }
 });

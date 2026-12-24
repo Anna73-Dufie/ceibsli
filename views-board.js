@@ -1,4 +1,4 @@
-/* CEIBS Africa Programme Hub · My workspace: project health, team workload, activity and a personal to-do board */
+/* CEIBS Africa Flow · My workspace: project health, team workload, activity and a personal to-do board */
 "use strict";
 
 Object.assign(ICON, { board: '<rect x="3" y="4" width="5" height="16" rx="1.5"/><rect x="10" y="4" width="5" height="11" rx="1.5"/><rect x="17" y="4" width="4" height="7" rx="1.5"/>' });

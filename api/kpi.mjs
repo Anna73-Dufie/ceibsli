@@ -1,4 +1,4 @@
-// Programme Hub · AI KPI generator. Admins only (Prof and Anna).
+// CEIBS Africa Flow · AI KPI generator. Admins only (Prof and Anna).
 // Drafts KPIs per person across Prof's performance areas, plus the handoffs between people.
 // Nothing is saved here: the Hub shows the draft for review first. OpenAI models are never used.
 export const config = { maxDuration: 120 };

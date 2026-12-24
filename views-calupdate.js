@@ -1,4 +1,4 @@
-/* CEIBS Africa Programme Hub · update the 2027 calendar from the latest calendar file (Excel or CSV) */
+/* CEIBS Africa Flow · update the 2027 calendar from the latest calendar file (Excel or CSV) */
 "use strict";
 
 const CU_MONTHS = ["january", "february", "march", "april", "may", "june", "july", "august", "september", "october", "november", "december"];

@@ -1,4 +1,4 @@
-/* CEIBS Africa Programme Hub · core: data, people, permissions, frame */
+/* CEIBS Africa Flow · core: data, people, permissions, frame */
 "use strict";
 const SB_URL = "https://skuijlscyqtbqresyhbx.supabase.co";
 const SB_KEY = "sb_publishable_lkFD6vqwlhat83gt0k1tPQ_Rkk6-1I0";
@@ -152,7 +152,7 @@ function NAV() {
 }
 function shell(inner) {
   const me = P(S.me), late = myTasks().filter(isLate).length, dueWeek = myTasks().filter(t => isOpen(t) && t.due >= TODAY && diff(t.due, TODAY) <= 7).length;
-  return `<div class="app"><aside class="side ${S.nav ? "open" : ""}"><div class="brand"><span class="emblem"><img src="emblem-white.png" alt=""></span><div><b>CEIBS</b><span>Africa Programme Hub</span></div></div>
+  return `<div class="app"><aside class="side ${S.nav ? "open" : ""}"><div class="brand"><span class="emblem"><img src="emblem-white.png" alt=""></span><div><b>CEIBS</b><span>Africa Flow</span></div></div>
    <nav aria-label="Sections">${NAV().map(([k, l]) => `<button data-view="${k}" ${S.view === k ? 'aria-current="page"' : ""}>${ic(k)}${l}${k === "work" && (late || dueWeek) ? `<span class="n">${late || dueWeek}</span>` : ""}${k === "handoffs" && typeof hoForMe === "function" && hoForMe().length ? `<span class="n" style="background:#E59A1A">${hoForMe().length}</span>` : ""}${k === "reports" && typeof toReview === "function" && (toReview().length || repDue()) ? `<span class="n" style="background:var(--blue)">${toReview().length || "!"}</span>` : ""}${k === "admin" && S.resets.length ? `<span class="n" style="background:var(--red)">${S.resets.length}</span>` : ""}</button>`).join("")}</nav>
    <div class="foot"><button class="signout" id="signout3">${ic("signout")}Sign out</button><span>2027 · Programme Office</span></div></aside>
    <div class="main"><header class="top"><button class="menu" data-nav="1" aria-label="Menu">☰</button>
@@ -219,7 +219,7 @@ async function signOut() {
 }
 function vSignIn(err = "", note = "") {
   $("#app").innerHTML = `<div class="signin">${signinArt("Every programme ready, on time.", "The 2027 programme plan, each person's work, and the team's progress in one place.")}
-   <section class="signin-form"><form id="login" novalidate><div class="brandline"><span class="emblem sm"><img src="emblem-white.png" alt=""></span><div><b>CEIBS Africa</b><span>Programme Hub</span></div></div>
+   <section class="signin-form"><form id="login" novalidate><div class="brandline"><span class="emblem sm"><img src="emblem-white.png" alt=""></span><div><b>CEIBS Africa</b><span>Flow</span></div></div>
     <h2>Sign in</h2><p class="lead">Welcome back. Sign in to your account.</p>${note ? `<div class="callout blue" style="margin-bottom:14px">${esc(note)}</div>` : ""}
     <div class="field"><label for="em">Email</label><input class="input" id="em" type="email" autocomplete="email" placeholder="name@ceibs.edu"></div>
     <div class="field"><label for="pw">Password</label><input class="input" id="pw" type="password" autocomplete="current-password"></div>
@@ -235,8 +235,8 @@ function vSignIn(err = "", note = "") {
   $("#signup").onclick = () => vSignUp($("#em").value.trim());
 }
 function vSignUp(email = "", sent = false) {
-  $("#app").innerHTML = `<div class="signin">${signinArt("Join the Programme Hub.", "Set up your account with your CEIBS email and choose your own password.")}
-   <section class="signin-form"><form id="signupf" novalidate><div class="brandline"><span class="emblem sm"><img src="emblem-white.png" alt=""></span><div><b>CEIBS Africa</b><span>Programme Hub</span></div></div>
+  $("#app").innerHTML = `<div class="signin">${signinArt("Join CEIBS Africa Flow.", "Set up your account with your CEIBS email and choose your own password.")}
+   <section class="signin-form"><form id="signupf" novalidate><div class="brandline"><span class="emblem sm"><img src="emblem-white.png" alt=""></span><div><b>CEIBS Africa</b><span>Flow</span></div></div>
     ${sent ? `<h2>Confirm your email</h2><p class="lead">We've sent a link to <b>${esc(email)}</b>. Open it to finish setting up, then sign in. It can take a few minutes; check your junk folder too.</p><button class="btn block" type="button" id="back">Back to sign in</button>`
     : `<h2>Create an account</h2><p class="lead">Use the CEIBS email you're listed under on the team.</p>
     <div class="field"><label for="se">Email</label><input class="input" id="se" type="email" autocomplete="email" value="${esc(email)}" placeholder="name@ceibs.edu"></div>
@@ -269,7 +269,7 @@ function vSignUp(email = "", sent = false) {
 }
 function vForgot(email = "", sent = false) {
   $("#app").innerHTML = `<div class="signin">${signinArt("Forgotten your password?", "It happens. We'll get you back in.")}
-   <section class="signin-form"><form id="forgotf" novalidate><div class="brandline"><span class="emblem sm"><img src="emblem-white.png" alt=""></span><div><b>CEIBS Africa</b><span>Programme Hub</span></div></div>
+   <section class="signin-form"><form id="forgotf" novalidate><div class="brandline"><span class="emblem sm"><img src="emblem-white.png" alt=""></span><div><b>CEIBS Africa</b><span>Flow</span></div></div>
     ${sent ? `<h2>Check your email</h2><p class="lead">If <b>${esc(email)}</b> is on the team, a link to choose a new password is on its way. It can take a few minutes; check your junk folder too.</p>
     <div class="callout blue">Anna has also been told, so she can reset it for you if the email doesn't arrive.</div><button class="btn block" type="button" id="back">Back to sign in</button>`
     : `<h2>Reset your password</h2><p class="lead">Enter your CEIBS email and we'll send you a link to choose a new password.</p>
@@ -290,7 +290,7 @@ function vForgot(email = "", sent = false) {
 function vSetPassword() {
   const rec = S.recovery;
   $("#app").innerHTML = `<div class="signin">${signinArt(rec ? `Welcome back, ${esc(P(S.me).short)}.` : `Welcome, ${esc(P(S.me).short)}.`, rec ? "Choose a new password and you're back in." : "Choose your own password to finish setting up.")}
-   <section class="signin-form"><form id="setpw" novalidate><div class="brandline"><span class="emblem sm"><img src="emblem-white.png" alt=""></span><div><b>CEIBS Africa</b><span>Programme Hub</span></div></div>
+   <section class="signin-form"><form id="setpw" novalidate><div class="brandline"><span class="emblem sm"><img src="emblem-white.png" alt=""></span><div><b>CEIBS Africa</b><span>Flow</span></div></div>
     <h2>${rec ? "Choose a new password" : "Choose a password"}</h2><p class="lead">At least 10 characters.</p>
     <div class="field"><label for="p1">New password</label><input class="input" id="p1" type="password" autocomplete="new-password"></div>
     <div class="field"><label for="p2">Repeat it</label><input class="input" id="p2" type="password" autocomplete="new-password"></div>

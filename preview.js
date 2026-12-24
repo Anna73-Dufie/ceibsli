@@ -1,4 +1,4 @@
-/* CEIBS Africa Programme Hub · "Preview as": admins see the whole Hub exactly as another person does, read-only */
+/* CEIBS Africa Flow · "Preview as": admins see the whole Hub exactly as another person does, read-only */
 "use strict";
 
 S.preview = null; S.realMe = null;

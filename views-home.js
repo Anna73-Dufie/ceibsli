@@ -1,4 +1,4 @@
-/* CEIBS Africa Programme Hub · Home: a personal dashboard for whoever signs in */
+/* CEIBS Africa Flow · Home: a personal dashboard for whoever signs in */
 "use strict";
 
 const byDue = (a, b) => a.due.localeCompare(b.due);
