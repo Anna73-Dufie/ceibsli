@@ -5,6 +5,7 @@ const DEPTS = ["Executive Office", "Academic Services", "Executive Education", "
 const KSTAT = [["not_started", "Not started", "grey"], ["on_track", "On track", "green"], ["at_risk", "At risk", "amber"], ["off_track", "Off track", "red"], ["achieved", "Achieved", "blue"]];
 const kStat = k => KSTAT.find(s => s[0] === k) || KSTAT[0];
 const PERIODS = [["month", "Monthly"], ["quarter", "Quarterly"], ["half", "Half-year"], ["year", "Annual"], ["event", "Event or project"]];
+const KAREAS = ["Productivity", "Customer service", "Excellence", "Financial efficiency", "Value chain connection", "Proactiveness", "Timeliness"];
 const HOKIND = { action: "Action", approval: "Approval", information: "Information" };
 const orgPeople = () => S.people.filter(p => p.dept);
 const manages = k => isAdmin() || P(k).manager === S.me;
@@ -101,7 +102,7 @@ function kpiCard(k) {
   const own = k.owner === S.me, mg = manages(k.owner), pct = kPct(k), hist = S.kHist[k.id];
   const target = k.target !== null && k.target !== undefined ? withUnit(k.target, k.unit) : (k.target_text || "—");
   const links = S.handoffs.filter(h => h.kpi_id === k.id && h.status === "open");
-  return `<article class="k-card"><div class="k-top"><div style="min-width:0"><h3>${esc(k.title)}</h3>${k.measure ? `<div class="k-meas">${esc(k.measure)}</div>` : ""}</div>
+  return `<article class="k-card"><div class="k-top"><div style="min-width:0">${k.area ? `<span class="chip" style="margin-bottom:6px;display:inline-block">${esc(k.area)}</span>` : ""}<h3>${esc(k.title)}</h3>${k.measure ? `<div class="k-meas">${esc(k.measure)}</div>` : ""}</div>
    <div class="k-acts">${statPill(k)}${mg ? `<button class="k-ib" data-kedit="${k.id}" aria-label="Edit KPI">${kIcon('<path d="M4 20h4L19 9l-4-4L4 16z"/>')}</button>` : ""}</div></div>
    <div class="k-nums"><span>Target <b>${esc(target)}</b>${k.direction === "down" && k.target !== null ? " or less" : ""}</span><span>Now <b>${withUnit(k.current, k.unit)}</b></span><span>${esc(k.period_label || (PERIODS.find(p => p[0] === k.period) || [, ""])[1])}</span>${k.due ? `<span>By ${fmtY(k.due)}</span>` : ""}${!own ? `<span>${who(k.owner, "xs")}</span>` : ""}</div>
    ${pct !== null ? `<div class="k-bar"><span class="prog ${kTone(k)}"><i style="width:${pct}%"></i></span><span class="pct">${pct}%</span></div>` : ""}
@@ -284,16 +285,18 @@ function vKpiGen() {
   const G = S.gen, R = G.parsed || { kpis: [], hos: [] };
   const bad = R.kpis.filter(r => r.on && (!r.owner || !r.title)).length + R.hos.filter(r => r.on && (!r.waiting || !r.on_whom || r.waiting === r.on_whom || !r.title)).length;
   const nK = R.kpis.filter(r => r.on).length, nH = R.hos.filter(r => r.on).length;
-  return `<div class="head"><div><h1>KPI generator</h1><p>Describe an event or project, let the AI draft KPIs for each department and the handoffs between people, then review and add them here.</p></div></div>
-  <section class="card" style="margin-bottom:16px"><h2 class="ch">1 · Draft with AI</h2>
+  return `<div class="head"><div><h1>KPI generator</h1><p>Pick departments and the AI drafts KPIs for each person across Prof’s performance areas, plus the handoffs between people. Nothing is saved until you review it.</p></div></div>
+  ${genAiHTML()}
+  <details class="card" style="margin-bottom:16px" ${G.text ? "open" : ""}><summary style="cursor:pointer;font-weight:700">Or draft it in the Prompting Space and paste the answer here</summary>
+  <section style="margin-top:12px"><h2 class="ch">Draft with AI in the Prompting Space</h2>
    <p class="muted" style="margin:6px 0 12px">Copy this prompt into the <b>Prompting Space</b> on the Prof–Anna workflow (or any AI chat), fill in the [brackets], and ask the AI. Edit the answer together until you're happy.</p>
    <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" data-gencopy="1">${ic("copy").replace("<svg", '<svg width="16" height="16"')} Copy the prompt</button><a class="btn" href="https://anna-workflow.vercel.app/#prompting" target="_blank" rel="noopener">Open Prompting Space ${ic("arrow").replace("<svg", '<svg width="16" height="16"')}</a></div></section>
-  <section class="card" style="margin-bottom:16px"><h2 class="ch">2 · Paste the AI's answer</h2>
+  <section style="margin-top:12px"><h2 class="ch">Paste the AI's answer</h2>
    <div class="form2" style="margin-top:10px"><div class="field"><label for="gen-proj">Project or event name</label><input class="input" id="gen-proj" value="${esc(G.project)}" placeholder="e.g. Graduation 2027"></div><div class="field"><label for="gen-due">Default due date</label><input class="input" id="gen-due" type="date" value="${esc(G.due)}"></div>
    <div class="field full"><label for="gen-t">AI answer (the two tables)</label><textarea class="textarea gen-t" id="gen-t" placeholder="| Department | Owner | KPI | Measure | Target | Unit | Due |">${esc(G.text)}</textarea></div></div>
-   <button class="btn red" data-genparse="1">Read the tables</button></section>
-  ${G.parsed ? `<section class="card"><h2 class="ch">3 · Review and add</h2><p class="muted" style="margin:6px 0 12px">Untick anything you don't want. Fix any owner the Hub couldn't match. ${bad ? `<span class="gen-bad">${plural(bad, "row needs", "rows need")} an owner or title.</span>` : ""}</p>
-   ${R.kpis.length ? `<div class="tw"><table class="gen-tab"><thead><tr><th></th><th>Owner</th><th>KPI</th><th>Measure</th><th>Target</th><th>Due</th></tr></thead><tbody>${R.kpis.map((r, i) => `<tr><td><input type="checkbox" data-genon="k${i}" ${r.on ? "checked" : ""} aria-label="Include"></td><td><select class="select sm" data-genown="k${i}"><option value="">${r.ownerRaw ? "“" + esc(r.ownerRaw) + "”?" : "Choose…"}</option>${peopleOpts(r.owner)}</select></td><td><b style="font-weight:600">${esc(r.title)}</b></td><td class="muted">${esc(r.measure)}</td><td>${r.target !== null ? withUnit(r.target, r.unit) : esc(r.target_text || "—")}</td><td>${r.due ? fmt(r.due) : G.due ? `<span class="muted">${fmt(G.due)}</span>` : "—"}</td></tr>`).join("")}</tbody></table></div>` : '<p class="empty">No KPI table found. Check the AI answered with the Department | Owner | KPI … table.</p>'}
+   <button class="btn red" data-genparse="1">Read the tables</button></section></details>
+  ${G.parsed ? `<section class="card"><h2 class="ch">Review and add</h2><p class="muted" style="margin:6px 0 12px">Untick anything you don't want. Fix any owner the Hub couldn't match. ${bad ? `<span class="gen-bad">${plural(bad, "row needs", "rows need")} an owner or title.</span>` : ""}</p>
+   ${R.kpis.length ? `<div class="tw"><table class="gen-tab"><thead><tr><th></th><th>Owner</th><th>Area</th><th>KPI</th><th>Measure</th><th>Target</th><th>Due</th></tr></thead><tbody>${R.kpis.map((r, i) => `<tr><td><input type="checkbox" data-genon="k${i}" ${r.on ? "checked" : ""} aria-label="Include"></td><td><select class="select sm" data-genown="k${i}"><option value="">${r.ownerRaw ? "“" + esc(r.ownerRaw) + "”?" : "Choose…"}</option>${peopleOpts(r.owner)}</select></td><td><select class="select sm" data-genarea="k${i}" aria-label="Area"><option value="">—</option>${KAREAS.map(a => `<option ${a === r.area ? "selected" : ""}>${a}</option>`).join("")}</select></td><td><b style="font-weight:600">${esc(r.title)}</b></td><td class="muted">${esc(r.measure)}</td><td>${r.target !== null ? withUnit(r.target, r.unit) : esc(r.target_text || "—")}</td><td>${r.due ? fmt(r.due) : G.due ? `<span class="muted">${fmt(G.due)}</span>` : "—"}</td></tr>`).join("")}</tbody></table></div>` : '<p class="empty">No KPI table found. Check the AI answered with the Department | Owner | KPI … table.</p>'}
    ${R.hos.length ? `<div class="k-group">Handoffs</div><div class="tw"><table class="gen-tab"><thead><tr><th></th><th>Waiting</th><th>On</th><th>Needs</th><th>Due</th></tr></thead><tbody>${R.hos.map((r, i) => `<tr><td><input type="checkbox" data-genon="h${i}" ${r.on ? "checked" : ""} aria-label="Include"></td><td><select class="select sm" data-genw="h${i}"><option value="">${r.waitingRaw ? "“" + esc(r.waitingRaw) + "”?" : "Choose…"}</option>${peopleOpts(r.waiting)}</select></td><td><select class="select sm" data-genonw="h${i}"><option value="">${r.onRaw ? "“" + esc(r.onRaw) + "”?" : "Choose…"}</option>${peopleOpts(r.on_whom)}</select></td><td>${esc(r.title)}</td><td>${r.due ? fmt(r.due) : "—"}</td></tr>`).join("")}</tbody></table></div>` : ""}
    <div style="display:flex;gap:8px;margin-top:14px;flex-wrap:wrap"><button class="btn red" data-genadd="1" ${bad || !(nK + nH) ? "disabled" : ""}>Add ${plural(nK, "KPI")}${nH ? ` and ${plural(nH, "handoff")}` : ""}</button><button class="btn" data-genclear="1">Start again</button></div></section>` : ""}`;
 }
@@ -351,7 +354,7 @@ document.addEventListener("click", async e => {
   if (d.genclear) { S.gen = { text: "", rows: [], project: "", due: "" }; render(); return; }
   if (d.genadd) {
     const G = S.gen, R = G.parsed; G.project = $("#gen-proj").value.trim() || G.project; G.due = $("#gen-due").value || G.due;
-    const K = R.kpis.filter(r => r.on).map((r, i) => ({ owner: r.owner, dept: P(r.owner).dept || r.dept || null, title: r.title, measure: r.measure || null, target: r.target, target_text: r.target_text || null, unit: r.unit || null, period: G.project ? "event" : "quarter", period_label: G.project || null, project: G.project || null, due: r.due || G.due || null, source: "generated", sort: i }));
+    const K = R.kpis.filter(r => r.on).map((r, i) => ({ owner: r.owner, dept: P(r.owner).dept || r.dept || null, direction: r.direction === "down" ? "down" : "up", period_label: G.project || G.period || null, title: r.title, area: r.area || null, measure: r.measure || null, target: r.target, target_text: r.target_text || null, unit: r.unit || null, period: G.project ? "event" : "quarter", project: G.project || null, due: r.due || G.due || null, source: "generated", sort: i }));
     t.disabled = true; t.textContent = "Adding…";
     if (K.length) { const { data, error } = await sb.from("hub_kpis").insert(K).select(); if (error) { t.disabled = false; return toast(error.message); } for (const x of data) if (!S.kpis.some(y => y.id === x.id)) S.kpis.push(x); }
     const H = R.hos.filter(r => r.on).map(r => ({ waiting: r.waiting, on_whom: r.on_whom, title: r.title, due: r.due || null, detail: G.project ? "From the " + G.project + " KPI plan" : null }));
@@ -367,6 +370,44 @@ document.addEventListener("change", e => {
   const pick = (v, f) => { const [kind, i] = [v[0], Number(v.slice(1))]; const row = (kind === "k" ? R.kpis : R.hos)[i]; if (row) { f(row); render(); } };
   if (el.dataset.genon) pick(el.dataset.genon, r => { r.on = el.checked; });
   if (el.dataset.genown) pick(el.dataset.genown, r => { r.owner = el.value; });
+  if (el.dataset.genarea) pick(el.dataset.genarea, r => { r.area = el.value; });
   if (el.dataset.genw) pick(el.dataset.genw, r => { r.waiting = el.value; });
   if (el.dataset.genonw) pick(el.dataset.genonw, r => { r.on_whom = el.value; });
+});
+
+/* ---------- AI KPI generator (Prof's performance areas) ---------- */
+S.genAi = S.genAi || { depts: [], focus: "", period: "Q1 2027", per: 5, notes: "", busy: false, err: "" };
+function genAiHTML() {
+  const A = S.genAi, depts = [...new Set(orgPeople().map(p => p.dept))].sort((a, b) => DEPTS.indexOf(a) - DEPTS.indexOf(b));
+  if (!A.depts.length && !A.touched) A.depts = depts.filter(d => d !== "Executive Office");
+  const n = orgPeople().filter(p => A.depts.includes(p.dept)).length;
+  return `<section class="card" style="margin-bottom:16px"><h2 class="ch">Generate KPIs with AI</h2>
+   <p class="muted" style="margin:6px 0 12px">The AI uses each person's title, duties and job description, and spreads their KPIs across Prof's areas: ${KAREAS.map(esc).join(", ")}.</p>
+   <div class="field"><label>Departments</label><div style="display:flex;gap:8px;flex-wrap:wrap">${depts.map(d => `<label class="chip" style="cursor:pointer;display:inline-flex;gap:6px;align-items:center;padding:6px 12px"><input type="checkbox" data-gadept="${esc(d)}" ${A.depts.includes(d) ? "checked" : ""}> ${esc(d)} <span class="muted">· ${orgPeople().filter(p => p.dept === d).length}</span></label>`).join("")}</div></div>
+   <div class="form2" style="margin-top:10px">
+    <div class="field"><label for="ga-focus">Focus</label><input class="input" id="ga-focus" value="${esc(A.focus)}" placeholder="Day-to-day work (or an event, e.g. Graduation 2027)"></div>
+    <div class="field"><label for="ga-period">Period</label><input class="input" id="ga-period" value="${esc(A.period)}" placeholder="e.g. Q1 2027"></div>
+    <div class="field"><label for="ga-per">KPIs per person</label><select class="select" id="ga-per">${[3, 4, 5, 6, 7].map(x => `<option ${x === A.per ? "selected" : ""}>${x}</option>`).join("")}</select></div>
+    <div class="field full"><label for="ga-notes">Job descriptions or notes from Prof (optional)</label><textarea class="textarea" id="ga-notes" rows="4" placeholder="Paste job descriptions here, or anything Prof wants the KPIs to reflect, e.g. 'Marketing: 30 WELA applications per cohort'">${esc(A.notes)}</textarea></div></div>
+   ${A.err ? `<p class="gen-bad" style="margin:8px 0">${esc(A.err)}</p>` : ""}
+   <button class="btn red" data-gagen="1" ${A.busy || !n ? "disabled" : ""}>${A.busy ? "Drafting KPIs… (up to a minute)" : `Generate KPIs for ${plural(n, "person", "people")}`}</button></section>`;
+}
+document.addEventListener("change", e => { const el = e.target; if (el.dataset && el.dataset.gadept !== undefined) { const A = S.genAi; A.touched = true; A.depts = el.checked ? [...new Set([...A.depts, el.dataset.gadept])] : A.depts.filter(d => d !== el.dataset.gadept); render(); } if (el.id === "ga-per") S.genAi.per = +el.value; });
+document.addEventListener("input", e => { const el = e.target; if (el.id === "ga-focus") S.genAi.focus = el.value; if (el.id === "ga-period") S.genAi.period = el.value; if (el.id === "ga-notes") S.genAi.notes = el.value; });
+document.addEventListener("click", async e => {
+  if (!e.target.closest("[data-gagen]")) return;
+  const A = S.genAi; if (A.busy) return; A.busy = true; A.err = ""; render();
+  try {
+    const people = orgPeople().filter(p => A.depts.includes(p.dept)).map(p => ({ key: p.key, name: p.name, title: p.title, dept: p.dept, does: p.does, job_description: p.job_description || "", manager_name: p.manager ? P(p.manager).name : "" }));
+    const s = await sb.auth.getSession();
+    const r = await fetch("/api/kpi", { method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + s.data.session.access_token }, body: JSON.stringify({ people, focus: A.focus || "Day-to-day work", period: A.period, per_person: A.per, notes: A.notes }) });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(j.error || ("Error " + r.status));
+    S.gen.project = A.focus && !/day-to-day/i.test(A.focus) ? A.focus : ""; S.gen.period = A.period;
+    S.gen.parsed = { kpis: j.kpis.map(k => ({ on: true, owner: k.owner, ownerRaw: "", dept: P(k.owner).dept, title: k.title, area: k.area, measure: k.measure, target: k.target, target_text: "", unit: k.unit, direction: k.direction, due: "" })),
+      hos: (j.handoffs || []).map(h => ({ on: true, waiting: h.waiting, waitingRaw: "", on_whom: h.on, onRaw: "", title: h.needs, due: "" })) };
+    toast(`Drafted ${plural(j.kpis.length, "KPI")}. Review them below.`);
+  } catch (err) { A.err = "Couldn't generate: " + err.message; }
+  A.busy = false; render();
+  setTimeout(() => { const el = document.querySelector(".gen-tab"); if (el) el.scrollIntoView({ behavior: "smooth", block: "start" }); }, 100);
 });
