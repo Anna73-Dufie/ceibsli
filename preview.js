@@ -27,8 +27,21 @@ function pvAccess(k) {
     p.fees ? "can see Students & fees" : "no access to Students & fees"].join(" · ");
 }
 const _renderPv = render;
+/* arriving from CEIBS Africa HR while previewing someone: ?as=<email or key> opens Flow already previewing them (admins only) */
+let _asDone = false;
 render = function () {
   if (!S.me) return _renderPv();
+  if (!_asDone && S.people.length) {
+    _asDone = true;
+    try {
+      const u = new URL(location.href), as = (u.searchParams.get("as") || "").toLowerCase();
+      if (as && P(S.me).access === "admin") {
+        const p = S.people.find(x => x.key === as || (x.email || "").toLowerCase() === as || (x.alt_emails || []).map(e => e.toLowerCase()).includes(as));
+        if (p && p.key !== S.me) { S.preview = p.key; S.kpiFor = null; S.view = "board"; }
+      }
+      if (as) { u.searchParams.delete("as"); history.replaceState(null, "", u.pathname + u.search + (u.hash || "#board")); }
+    } catch (_) { }
+  }
   const real = S.me; S.realMe = real; const k = S.preview && S.people.some(p => p.key === S.preview) ? S.preview : null;
   if (!k) { S.preview = null; _renderPv(); return pvAfter(real, null); }
   const save = { todos: S.todos, me: S.me, kpis: S.kpis, handoffs: S.handoffs, reports: S.reports, students: S.students, accounts: S.accounts, resets: S.resets, viewAs: S.viewAs, kpiFor: S.kpiFor };
