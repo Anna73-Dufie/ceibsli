@@ -141,7 +141,7 @@ const ic = k => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stro
 
 /* ---------- frame ---------- */
 function NAV() {
-  const L = [["overview", "Home"], ["calendar", "2027 Calendar"], ["programmes", "Programmes"], ["work", "My Work"], ["kpis", "My KPIs"], ["handoffs", "Handoffs"], ["reports", "Weekly report"]];
+  const L = [["overview", "Home"], ["board", "My workspace"], ["calendar", "2027 Calendar"], ["programmes", "Programmes"], ["work", "My Work"], ["kpis", "My KPIs"], ["handoffs", "Handoffs"], ["reports", "Weekly report"]];
   if (isAdmin() || S.people.some(p => p.manager === S.me)) L.push(["kpiboard", "KPI Board"]);
   if (isAdmin()) L.push(["kpigen", "KPI generator"]);
   L.push(["team", "Team Progress"], ["workflows", "Workflows"], ["templates", "Templates"]);
@@ -170,7 +170,7 @@ function searchResults() {
 }
 function render() {
   if (!S.me) return;
-  const V = { overview: vOverview, calendar: vCalendar, programmes: vProgrammes, work: vWork, team: vTeam, workflows: vWorkflows, templates: vTemplates, fees: vFees, brief: vBrief, people: vPeople, admin: vAdmin, account: vAccount, calupdate: vCalUpdate, kpis: vKpis, reports: vReports, handoffs: vHandoffs, kpiboard: vKpiBoard, kpigen: vKpiGen };
+  const V = { overview: vOverview, calendar: vCalendar, programmes: vProgrammes, work: vWork, team: vTeam, workflows: vWorkflows, templates: vTemplates, fees: vFees, brief: vBrief, people: vPeople, admin: vAdmin, account: vAccount, calupdate: vCalUpdate, kpis: vKpis, reports: vReports, board: vBoard, handoffs: vHandoffs, kpiboard: vKpiBoard, kpigen: vKpiGen };
   if (!NAV().some(n => n[0] === S.view) && S.view !== "account" && !(S.view === "calupdate" && canPlan())) S.view = "overview";
   const a = document.activeElement, focusId = a && a.id, pos = a && a.selectionStart;
   const y = window.scrollY, real = S.me, as = isAdmin() && S.viewAs && S.viewAs !== real && ["overview", "work"].includes(S.view) && S.people.some(p => p.key === S.viewAs) ? S.viewAs : null;

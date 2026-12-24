@@ -233,7 +233,7 @@ Departments and people:
 - Executive Education: Dr Sylvia (Executive Education Consultant)
 - Marketing: Samuel (Marketing & Corporate Relations Manager), Dela (Marketing & Digital Media Executive)
 - Finance & Admin: Nicholas (Accountant), Kofi (Logistics Officer, Driver)
-- Experience & Events: Celestine (Experience & Events Manager), Ernest (Logistics Officer)
+- Experience & Events: Celestine (Experience & Events Manager), Selassie (Ernest Dzigbede, Logistics Officer)
 
 Draft 2 to 4 measurable KPIs for each person who has a real part in this. Then list the handoffs between people (who must deliver what to whom, and by when).
 

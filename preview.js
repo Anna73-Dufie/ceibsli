@@ -31,12 +31,13 @@ render = function () {
   if (!S.me) return _renderPv();
   const real = S.me; S.realMe = real; const k = S.preview && S.people.some(p => p.key === S.preview) ? S.preview : null;
   if (!k) { S.preview = null; _renderPv(); return pvAfter(real, null); }
-  const save = { me: S.me, kpis: S.kpis, handoffs: S.handoffs, reports: S.reports, students: S.students, accounts: S.accounts, resets: S.resets, viewAs: S.viewAs, kpiFor: S.kpiFor };
+  const save = { todos: S.todos, me: S.me, kpis: S.kpis, handoffs: S.handoffs, reports: S.reports, students: S.students, accounts: S.accounts, resets: S.resets, viewAs: S.viewAs, kpiFor: S.kpiFor };
   const pk = P(k), admin = pk.access === "admin", sees = o => admin || o === k || P(o).manager === k;
   S.me = k; S.viewAs = null;
   S.kpis = (save.kpis || []).filter(x => sees(x.owner));
   S.handoffs = (save.handoffs || []).filter(h => h.waiting === k || h.on_whom === k || h.created_by === k || sees(h.waiting) || sees(h.on_whom));
   S.reports = (save.reports || []).filter(r => r.owner === k || P(r.owner).manager === k);
+  S.todos = (save.todos || []).filter(t => sees(t.owner) || t.helper === k);
   if (!pk.fees) S.students = [];
   if (!admin) { S.accounts = []; S.resets = []; }
   if (S.kpiFor && !sees(S.kpiFor)) S.kpiFor = null;
