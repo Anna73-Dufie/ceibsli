@@ -188,3 +188,56 @@ document.addEventListener("click", async e => {
     if (error) return toast(error.message); S.pnotes.unshift(data); render(); toast("Update added"); return;
   }
 });
+
+/* ---------- Department workbook: what each team does at each stage (from the Mural's "Behind the scenes" rows) ---------- */
+FAM.Projects = "#0F766E"; FAM_LABEL.Projects = "Projects & preparation";
+const WORKBOOK = [
+  { k: "marketing", n: "Marketing & admissions", who: ["samuel", "dela", "chigozirim"], duties: {
+    entice: ["Run online ads on Google and social media", "Plan info sessions and webinars, with Google Forms for sign-up", "Film and share alumni videos and testimonials", "Find and attend education fairs", "Keep the CRM and leads list current", "Track which channels bring the most prospects"],
+    enter: ["Keep the programme page current: tuition, class size, dates", "Follow up every enquiry and call back about fees", "Guide applicants until their documents are complete"],
+    engage: ["Take photos and capture impact stories at each module", "Share class composition and welcome details"],
+    exit: ["Photos, media capture and interviews at graduation", "Design the graduation booklet and materials"],
+    extend: ["Graduate profiles in the newsletter", "Marketing material for the China immersion", "Gather alumni stories for the next intake"] } },
+  { k: "programmes", n: "Programmes (Academic Services)", who: ["daniel", "anna"], duties: {
+    enter: ["Review applications and check documents are complete", "Issue admission letters and documents for visas", "Send faculty and partner letters"],
+    engage: ["Orientation plan: structure, timetable, policies", "Timetable, student ID cards and groups", "Course materials on Canvas (LMS) before the first class", "Detailed email with the module overview", "Reminders to participants at set intervals", "Classroom, name tags and printed packs ready"],
+    exit: ["Capture the components of the transcript properly", "Reminders about graduation during the modules", "Evaluate every course and share the report", "Graduation committee meets 4 months ahead"],
+    extend: ["Final list of graduates for the alumni platform", "Nomination guidelines for graduates"] } },
+  { k: "events", n: "Experience, events & facilities", who: ["celestine", "ernest", "kofi"], duties: {
+    enter: ["Campus tours and visitor access", "Security and facilities ready for visitors"],
+    engage: ["Welcome pack, catering and supplies for each session", "Classroom and event set-up on time", "Pick-ups and transport for faculty and guests", "Water, power, ACs and washrooms checked"],
+    exit: ["Graduation venue, seating plan and ushers", "Set-up starts on time", "Buses, snacks and the day's schedule", "Orderly departure"],
+    extend: ["Airport pick-ups and hotels for the immersion", "Company visits logistics"] } },
+  { k: "finance", n: "Finance & admin", who: ["nicholas"], duties: {
+    enter: ["Explain fees and payment plans", "Confirm proof of payment and receipts", "Update the fee sheet for Programmes"],
+    engage: ["Remainder of fees collected", "Share payment information with Programmes so reminders go out"],
+    exit: ["Outstanding fees cleared before graduation"],
+    extend: ["Immersion deposits and payments recorded"] } },
+  { k: "exec", n: "Executive Office & China–Africa Center", who: ["gordon", "rebecca", "cassie", "sylvia", "damilola"], duties: {
+    entice: ["Corporate proposals and business development", "China–Africa Center leads shared with Marketing"],
+    exit: ["Invitations to the diplomatic corps sent early (include the Nigerian ambassador)", "Oath administered with the alumni presidents"],
+    extend: ["China immersion: contract, flights and Chinese company visits", "Shanghai and partner requests answered"] } }
+];
+const myTeam = () => WORKBOOK.find(w => w.who.includes(S.me));
+S.jMode = null; S.jTeam = null;
+function wbTeam(w) {
+  const K = (S.kpis || []).filter(k => w.who.includes(k.owner)), people = w.who.filter(k => S.people.some(p => p.key === k));
+  return `<section class="j-stage" style="--c:#0E2240;--soft:#F1F5FB"><div class="j-hd"><div><h2>${esc(w.n)}</h2><p>What this team does at each stage of the journey, and the KPIs that measure it.</p></div><div class="j-who">${people.map(k => av(k, "sm")).join("")}<span class="muted" style="font-size:12.5px;margin-left:4px">${plural(K.length, "KPI")}</span></div></div>
+   ${STAGES.filter(st => (w.duties[st.k] || []).length || K.some(k => (k.stage || "office") === st.k)).map(st => {
+     const D = w.duties[st.k] || [], SK = K.filter(k => (k.stage || "office") === st.k);
+     return `<div class="j-grid"><div class="j-lab" style="background:${st.soft};color:${st.c}">${esc(st.n)}</div><div style="padding:12px 14px">
+       ${D.length ? `<div class="j-row" style="padding:0 0 10px">${D.map(x => `<span class="j-n b">${esc(x)}</span>`).join("")}</div>` : ""}
+       <div class="j-row" style="padding:0">${SK.length ? SK.map(jKpi).join("") : `<span class="j-n g">No KPI measures this stage for ${esc(w.n)} yet</span>`}</div></div></div>`;
+   }).join("")}</section>`;
+}
+const _vJourneyStage = vJourney;
+vJourney = function () {
+  const mine = myTeam(), mode = S.jMode || "team";
+  const team = S.jTeam ? WORKBOOK.find(w => w.k === S.jTeam) : (isAdmin() ? null : mine);
+  const tabs = `<div class="toolbar" style="margin-bottom:14px"><div class="seg" role="group" aria-label="View"><button data-jmode="team" aria-pressed="${mode === "team"}">By department</button><button data-jmode="stage" aria-pressed="${mode === "stage"}">By stage</button></div>
+    ${mode === "team" ? `<div class="seg" role="group" aria-label="Department" style="margin-left:8px;flex-wrap:wrap">${isAdmin() ? `<button data-jteam="" aria-pressed="${!team}">All</button>` : ""}${WORKBOOK.map(w => `<button data-jteam="${w.k}" aria-pressed="${team && team.k === w.k}">${esc(w.n)}${mine && mine.k === w.k ? " (yours)" : ""}</button>`).join("")}</div>` : ""}</div>`;
+  if (mode === "stage") { const h = _vJourneyStage(), i = h.indexOf('<div class="j-strip">'); return h.slice(0, i) + tabs + h.slice(i); }
+  return `<div class="head"><div><h1>Customer journey</h1><p>Your department's workbook, taken from the Mural the team built: what you do at each stage, from Entice to Extend, and the KPIs that measure it. Orange means a stage your team works on that no KPI measures yet.</p></div>${isAdmin() ? `<button class="btn" data-view="kpiboard">Team KPIs</button>` : `<button class="btn" data-view="kpis">My KPIs</button>`}</div>
+   ${tabs}${(team ? [team] : WORKBOOK).map(wbTeam).join("")}`;
+};
+document.addEventListener("click", e => { const b = e.target.closest("[data-jmode],[data-jteam]"); if (!b) return; if (b.dataset.jmode !== undefined) S.jMode = b.dataset.jmode; if (b.dataset.jteam !== undefined) S.jTeam = b.dataset.jteam || null; render(); });
