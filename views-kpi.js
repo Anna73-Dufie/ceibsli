@@ -102,7 +102,7 @@ function kpiCard(k) {
   const own = k.owner === S.me, mg = manages(k.owner), pct = kPct(k), hist = S.kHist[k.id];
   const target = k.target !== null && k.target !== undefined ? withUnit(k.target, k.unit) : (k.target_text || "—");
   const links = S.handoffs.filter(h => h.kpi_id === k.id && h.status === "open");
-  return `<article class="k-card"><div class="k-top"><div style="min-width:0">${k.area ? `<span class="chip" style="margin-bottom:6px;display:inline-block">${esc(k.area)}</span>` : ""}${k.source === "draft" ? ` <span class="chip" style="margin-bottom:6px;display:inline-block;background:#FFF4D6;color:#8A5A00">Draft · for Prof's review</span>` : ""}<h3>${esc(k.title)}</h3>${k.measure ? `<div class="k-meas">${esc(k.measure)}</div>` : ""}</div>
+  return `<article class="k-card"><div class="k-top"><div style="min-width:0">${k.stage && typeof stageOf === "function" && stageOf(k.stage) ? `<span class="chip" style="margin-bottom:6px;display:inline-block;background:${stageOf(k.stage).soft};color:${stageOf(k.stage).c}">${esc(stageOf(k.stage).n)}</span> ` : ""}${k.area ? `<span class="chip" style="margin-bottom:6px;display:inline-block">${esc(k.area)}</span>` : ""}${k.source === "draft" ? ` <span class="chip" style="margin-bottom:6px;display:inline-block;background:#FFF4D6;color:#8A5A00">Draft · for Prof's review</span>` : ""}<h3>${esc(k.title)}</h3>${k.measure ? `<div class="k-meas">${esc(k.measure)}</div>` : ""}</div>
    <div class="k-acts">${statPill(k)}${mg ? `<button class="k-ib" data-kedit="${k.id}" aria-label="Edit KPI">${kIcon('<path d="M4 20h4L19 9l-4-4L4 16z"/>')}</button>` : ""}</div></div>
    <div class="k-nums"><span>Target <b>${esc(target)}</b>${k.direction === "down" && k.target !== null ? " or less" : ""}</span><span>Now <b>${withUnit(k.current, k.unit)}</b></span><span>${esc(k.period_label || (PERIODS.find(p => p[0] === k.period) || [, ""])[1])}</span>${k.due ? `<span>By ${fmtY(k.due)}</span>` : ""}${!own ? `<span>${who(k.owner, "xs")}</span>` : ""}</div>
    ${pct !== null ? `<div class="k-bar"><span class="prog ${kTone(k)}"><i style="width:${pct}%"></i></span><span class="pct">${pct}%</span></div>` : ""}
@@ -199,6 +199,7 @@ function kForm(k) {
    <div class="field"><label for="kf-pl">Period name</label><input class="input" id="kf-pl" value="${v("period_label")}" placeholder="e.g. Q1 2027"></div>
    <div class="field"><label for="kf-proj">Project or event (optional)</label><input class="input" id="kf-proj" value="${v("project")}" placeholder="e.g. Graduation 2027" list="kf-projs"><datalist id="kf-projs">${[...new Set(S.kpis.map(x => x.project).filter(Boolean))].map(x => `<option>${esc(x)}</option>`).join("")}</datalist></div>
    <div class="field"><label for="kf-due">Due</label><input class="input" id="kf-due" type="date" value="${v("due")}"></div>
+   <div class="field full"><label for="kf-stage">Customer journey stage</label><select class="select" id="kf-stage">${(typeof STAGES !== "undefined" ? STAGES : []).map(st => `<option value="${st.k}" ${st.k === (k.stage || "office") ? "selected" : ""}>${esc(st.n)}</option>`).join("")}</select></div>
    <div class="err full" id="kf-err"></div>
    <div class="full" style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn red" type="button" data-ksave="${k.id || ""}">${isNew ? "Add KPI" : "Save changes"}</button><button class="btn" type="button" data-close="1">Cancel</button>${!isNew ? `<button class="btn" type="button" style="margin-left:auto;border-color:var(--red);color:var(--red)" data-kdel="${k.id}">Delete</button>` : ""}</div></form>`, "");
 }
@@ -322,7 +323,7 @@ document.addEventListener("click", async e => {
   if (d.kedit) { sheet(kForm(S.kpis.find(x => x.id === d.kedit))); return; }
   if (d.ksave !== undefined) {
     const g = id => $("#" + id).value.trim(), tg = g("kf-target");
-    const row = { owner: g("kf-owner"), title: g("kf-title"), measure: g("kf-measure") || null, target: tg === "" ? null : Number(tg), unit: g("kf-unit") || null, direction: g("kf-dir"), target_text: g("kf-tt") || null, period: g("kf-period"), period_label: g("kf-pl") || null, project: g("kf-proj") || null, due: g("kf-due") || null };
+    const row = { owner: g("kf-owner"), title: g("kf-title"), measure: g("kf-measure") || null, target: tg === "" ? null : Number(tg), unit: g("kf-unit") || null, direction: g("kf-dir"), target_text: g("kf-tt") || null, period: g("kf-period"), period_label: g("kf-pl") || null, project: g("kf-proj") || null, due: g("kf-due") || null, stage: $("#kf-stage") ? $("#kf-stage").value : null };
     if (!row.owner) return $("#kf-err").textContent = "Choose whose KPI this is.";
     if (!row.title) return $("#kf-err").textContent = "Write the KPI.";
     row.dept = P(row.owner).dept || null;

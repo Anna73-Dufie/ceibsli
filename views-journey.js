@@ -1,0 +1,190 @@
+/* CEIBS Africa Flow · Customer journey (from the staff's Mural map) and Special projects */
+"use strict";
+
+/* ---------- the journey, as the team mapped it on the Mural ---------- */
+const JOURNEY = [
+  { k: "entice", n: "Entice", c: "#E05A78", soft: "#FDECEF", q: "Through a digital marketing funnel, information sessions and online adverts",
+    exp: ["Search on Google", "Seek a referral", "Look through our channels", "Contact us by email or phone", "Call people to gauge interest", "Watch alumni videos", "Attend an info session or sales event"],
+    inter: ["Online ads on Google and other search engines", "Applicant gives a referee's name and contact", "The most effective marketing channels for each prospect", "Contact form on the CEIBS website", "Compelling alumni videos", "Education fairs"],
+    behind: ["Marketing team, research assistant, communications", "IT support, web hosting, Google Forms", "Database with comparative MBA information", "Survey tools"], gaps: [] },
+  { k: "enter", n: "Enter", c: "#0F8A6E", soft: "#E6F5F0", q: "What people experience as they begin to use the service",
+    exp: ["Ask to visit, take a campus tour", "Collect information and contacts of alumni", "Call back to discuss the fees", "Apply online or on paper", "Send documents by email or WhatsApp", "Receive and acknowledge the admission notice", "Make payment and send proof of payment"],
+    inter: ["Guided campus tour with staff or a student ambassador", "Financial guide", "Programme page with tuition, class size and dates", "Check that submitted documents are complete", "Admissions reviews applications and issues the letter", "Applicant confirms acceptance and pays the fees"],
+    behind: ["Admissions officer", "Finance officer and accountant", "IT specialist and web developer", "Alumni relations officer", "Website, Google Forms, accounting system, email automation"], gaps: [] },
+  { k: "engage", n: "Engage", c: "#1F5FAE", soft: "#EAF2FC", q: "In the core moments of the service, what might happen?",
+    exp: ["Come for the first module", "Expect quality teaching", "Social network and peer introductions", "CEIBS impression: welcome pack, introductions, coordinator, food", "Reflect on the module: self-reflection, teamwork, assignment", "Pay the remainder of the fees", "Collect impact stories per module"],
+    inter: ["Orientation on programme structure and expectations", "Interactive, engaging teaching", "Networking sessions", "Admission letter and documents for visa applications", "Students send proof of payment to Finance", "Class composition shared, class size limited", "Detailed email with the module overview"],
+    behind: ["Programme coordinator, faculty, IT support", "Academic affairs officer, admin assistant", "LMS, shared calendar, email automation", "Finance officer, admissions officer"],
+    gaps: ["Capture the components of the transcript properly", "Finance shares payment information with Programmes, so reminders go out and no student misses a module"] },
+  { k: "exit", n: "Exit", c: "#0E7490", soft: "#E3F3F7", q: "What people typically experience as the process finishes",
+    exp: ["Attend the last module", "Attend the induction and graduation", "Receive forms and RSVP", "Arrive and take the oath", "Walk up to receive the certificate", "Take group pictures", "Leave the programme"],
+    inter: ["Detailed email with the final module overview", "Digital forms and RSVP", "Welcome students and guests", "Facilitators guide groups through each activity", "Ushers guide students to their seats", "Set up for photos and an orderly departure"],
+    behind: ["Event coordinator and volunteers", "Programme coordinator and graphic designer", "Alumni reps and committee", "Google Forms and Sheets, WhatsApp, Zoom"],
+    gaps: ["Graduation committee meets first, 4 months before graduation", "A booklet for the immersion: early check-in, food, who to call", "Reminders about graduation during the modules, with class leaders", "Invitations to the diplomatic corps go out earlier (include the Nigerian ambassador)", "Student names shared on the class WhatsApp for students to check", "Set-up starts on time"] },
+  { k: "extend", n: "Extend", c: "#B45309", soft: "#FEF4E4", q: "What might happen after the core experience is over?",
+    exp: ["Graduates added to the alumni platform", "Graduate profiles in the newsletter", "Alumni activity across Africa", "China immersion: sign the contract and T&Cs", "Book flights, picked up from the airport", "Visit specific companies", "In-person and online engagements in between"],
+    inter: ["Final list of graduates collected, alumni platform updated", "Profile information gathered", "Nomination guidelines for graduates", "Marketing material for the immersion", "Info sessions and the immersion timeline", "Alumni engaged to support programmes"],
+    behind: ["Registrar's office and student information system", "Programme coordinator, marketing, alumni relations", "Travel coordinator and hotel liaison", "Google Drive, alumni database, LinkedIn, messaging"], gaps: [] }
+];
+const OFFICE = { k: "office", n: "Running the office", c: "#64748B", soft: "#F1F5F9", q: "The work behind every stage: finance, facilities, Prof's office and research" };
+const STAGES = [...JOURNEY, OFFICE];
+const stageOf = k => STAGES.find(s => s.k === k);
+
+ICON.journey = '<path d="M3 17c3 0 3-10 6-10s3 10 6 10 3-10 6-10"/><circle cx="3" cy="17" r="1.2"/><circle cx="21" cy="7" r="1.2"/>';
+ICON.projects = '<path d="M12 3 3 8l9 5 9-5zM3 13l9 5 9-5M3 18l9 5 9-5"/>';
+
+S.jStage = "all"; S.projects = []; S.pnotes = []; S.pOpen = null; S.pNew = false;
+
+/* ---------- data ---------- */
+async function pLoad() {
+  const [p, n] = await Promise.all([sb.from("hub_projects").select("*").order("created_at"), sb.from("hub_project_notes").select("*").order("at", { ascending: false }).limit(500)]);
+  S.projects = p.data || []; S.pnotes = n.data || [];
+}
+const _loadAllJ = loadAll; loadAll = async function () { await _loadAllJ(); try { await pLoad(); } catch (_) { } };
+const myProjects = () => S.projects.filter(p => isAdmin() || p.owner === S.me || p.sponsor === S.me);
+
+/* ---------- navigation ---------- */
+const _NAVJ = NAV;
+NAV = function () {
+  const L = _NAVJ(), i = L.findIndex(x => x[0] === "kpis");
+  L.splice(i + 1, 0, ["journey", "Customer journey"]);
+  if (myProjects().length || isAdmin()) { const j = L.findIndex(x => x[0] === "reports"); L.splice(j + 1, 0, ["projects", "Special projects"]); }
+  return L;
+};
+const _vOverviewJ = vOverview;
+vOverview = function () { if (S.view === "journey") return vJourney(); if (S.view === "projects") return vProjects(); return _vOverviewJ(); };
+
+/* ---------- weekly report: also count to-dos finished this week ---------- */
+const _repContextJ = repContext;
+repContext = function () {
+  const c = _repContextJ(), wk = addDays(REP_WEEK, 6);
+  const td = (S.todos || []).filter(t => t.owner === S.me && t.status === "done" && t.done_at && t.done_at.slice(0, 10) >= REP_WEEK && t.done_at.slice(0, 10) <= wk).map(t => ({ title: t.title + (t.project ? " · " + t.project : ""), session_id: null }));
+  const ku = (S.kpis || []).filter(k => k.owner === S.me && k.updated_at && k.updated_at.slice(0, 10) >= REP_WEEK);
+  c.done = [...c.done, ...td]; c.kUpdated = ku; return c;
+};
+
+/* ---------- styles ---------- */
+const jcss = document.createElement("style");
+jcss.textContent = `
+.j-strip{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin-bottom:18px}
+.j-st{border:1px solid var(--line);border-radius:16px;background:#fff;padding:14px;text-align:left;cursor:pointer;font:inherit;position:relative;overflow:hidden;transition:transform .15s,box-shadow .15s}
+.j-st:hover{transform:translateY(-2px);box-shadow:0 8px 22px rgba(14,27,51,.08)}
+.j-st[aria-pressed=true]{outline:2px solid var(--c);outline-offset:-2px}
+.j-st:before{content:"";position:absolute;left:0;top:0;right:0;height:5px;background:var(--c)}
+.j-st b{display:block;font-size:17px;margin:4px 0 2px;color:var(--c)}
+.j-st .n{font-size:12px;color:var(--mute)}
+.j-st .row{display:flex;justify-content:space-between;align-items:center;margin-top:10px;gap:6px}
+.j-st .gap{font-size:11.5px;font-weight:700;color:#9A3412;background:#FFEDD5;border-radius:999px;padding:2px 8px}
+.j-arrow{display:flex;align-items:center;gap:8px;color:var(--mute);font-size:12.5px;margin:-6px 0 14px}
+.j-stage{border:1px solid var(--line);border-radius:18px;background:#fff;margin-bottom:18px;overflow:hidden}
+.j-hd{background:var(--soft);padding:16px 20px;display:flex;justify-content:space-between;gap:14px;flex-wrap:wrap;align-items:center;border-bottom:1px solid var(--line)}
+.j-hd h2{font-size:22px;color:var(--c)}.j-hd p{margin:2px 0 0;color:var(--ink-2);font-size:13.5px}
+.j-grid{display:grid;grid-template-columns:150px minmax(0,1fr);border-bottom:1px solid var(--line-2)}
+.j-lab{padding:12px 14px;font-weight:700;font-size:12.5px;display:flex;align-items:center}
+.j-lab.e{background:#FFF8D6;color:#7A5B00}.j-lab.i{background:#F1EAFE;color:#5B21B6}.j-lab.b{background:#FDE8F1;color:#9D174D}.j-lab.k{background:var(--blue-soft);color:var(--blue)}.j-lab.g{background:#FFEDD5;color:#9A3412}
+.j-row{display:flex;flex-wrap:wrap;gap:8px;padding:12px 14px}
+.j-n{font-size:12.5px;line-height:1.35;border-radius:8px;padding:7px 10px;max-width:220px;box-shadow:0 1px 0 rgba(0,0,0,.05)}
+.j-n.e{background:#FFF3B0}.j-n.i{background:#E9DDFE}.j-n.b{background:#FBCFE3}.j-n.g{background:#FDBA74;color:#431407;font-weight:600}
+.j-k{display:flex;align-items:center;gap:10px;border:1px solid var(--line);border-radius:12px;padding:8px 12px;background:#fff;min-width:260px;flex:1 1 300px;max-width:440px;cursor:pointer;text-align:left;font:inherit}
+.j-k:hover{border-color:var(--c)}.j-k .t{flex:1;min-width:0}.j-k .t b{display:block;font-size:13px;font-weight:650}.j-k .t span{font-size:12px;color:var(--mute)}
+.j-k.mine{background:#F8FBFF;border-color:#BFD6F6}
+.j-who{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.j-empty{font-size:13px;color:var(--mute);padding:4px 0}
+.pj{border:1px solid var(--line);border-radius:18px;background:#fff;padding:18px 20px;margin-bottom:16px}
+.pj h2{font-size:18px}.pj .meta{display:flex;gap:14px;flex-wrap:wrap;align-items:center;color:var(--mute);font-size:13px;margin:6px 0 12px}
+.pj .bar{height:8px;border-radius:999px;background:var(--line-2);overflow:hidden;margin:6px 0 4px}.pj .bar i{display:block;height:100%;background:var(--blue);border-radius:999px}
+.pj .nx{background:var(--blue-soft);border-radius:12px;padding:10px 12px;font-size:13.5px;margin:10px 0}
+.pj .notes{border-top:1px solid var(--line-2);margin-top:12px;padding-top:10px}
+.pj .note{display:flex;gap:10px;padding:8px 0;font-size:13.5px}.pj .note small{color:var(--mute);display:block;font-size:12px}
+.pj-f{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.pj-f .full{grid-column:1/-1}
+.pj-f label{display:block;font-size:12.5px;font-weight:650;margin-bottom:4px}
+@media (max-width:900px){.j-strip{grid-template-columns:repeat(2,minmax(0,1fr))}.j-grid{grid-template-columns:1fr}.pj-f{grid-template-columns:1fr}}
+`;
+document.head.appendChild(jcss);
+
+/* ---------- Customer journey ---------- */
+function jKpis(st) { return (S.kpis || []).filter(k => (k.stage || "office") === st); }
+function jKpi(k) {
+  const [, l, c] = kStat(k.status);
+  return `<button class="j-k ${k.owner === S.me ? "mine" : ""}" data-jkpi="${k.owner}" style="--c:var(--blue)">${av(k.owner, "sm")}<span class="t"><b>${esc(k.title)}</b><span>${esc(P(k.owner).short)}${k.area ? " · " + esc(k.area) : ""}${k.source === "draft" ? " · draft" : ""}</span></span><span class="pill ${c}"><i></i>${l}</span></button>`;
+}
+function jStage(s) {
+  const K = jKpis(s.k), people = [...new Set(K.map(k => k.owner))], mine = K.filter(k => k.owner === S.me);
+  const notes = (arr, cls) => arr.map(x => `<span class="j-n ${cls}">${esc(x)}</span>`).join("");
+  return `<section class="j-stage" style="--c:${s.c};--soft:${s.soft}" id="j-${s.k}"><div class="j-hd"><div><h2>${esc(s.n)}</h2><p>${esc(s.q)}</p></div>
+    <div class="j-who">${people.map(k => av(k, "sm")).join("") || '<span class="muted" style="font-size:13px">No KPIs linked yet</span>'}<span class="muted" style="font-size:12.5px;margin-left:4px">${plural(K.length, "KPI")}${mine.length ? ` · <b style="color:var(--blue)">${mine.length} yours</b>` : ""}</span></div></div>
+   ${s.exp ? `<div class="j-grid"><div class="j-lab e">Experience</div><div class="j-row">${notes(s.exp, "e")}</div></div>
+   <div class="j-grid"><div class="j-lab i">Interactions</div><div class="j-row">${notes(s.inter, "i")}</div></div>
+   <div class="j-grid"><div class="j-lab b">Behind the scenes</div><div class="j-row">${notes(s.behind, "b")}</div></div>` : ""}
+   <div class="j-grid"><div class="j-lab k">KPIs that deliver it</div><div class="j-row">${K.length ? K.sort((a, b) => (a.owner === S.me ? -1 : 0) - (b.owner === S.me ? -1 : 0) || P(a.owner).short.localeCompare(P(b.owner).short)).map(jKpi).join("") : `<p class="j-empty">${isAdmin() ? "No KPI covers this stage yet. Add one from Team KPIs and choose this stage." : "None of your KPIs sit in this stage."}</p>`}</div></div>
+   ${s.gaps && s.gaps.length ? `<div class="j-grid"><div class="j-lab g">Gaps to close</div><div class="j-row">${notes(s.gaps, "g")}</div></div>` : ""}
+  </section>`;
+}
+function vJourney() {
+  const all = S.kpis || [], gaps = JOURNEY.reduce((n, s) => n + s.gaps.length, 0), mine = all.filter(k => k.owner === S.me).length;
+  const show = S.jStage === "all" ? STAGES : STAGES.filter(s => s.k === S.jStage);
+  return `<div class="head"><div><h1>Customer journey</h1><p>Enrolling in a CEIBS Africa module, from first search to alumni, as the team mapped it on the Mural. ${isAdmin() ? "Every KPI is linked to the stage it delivers." : "Your KPIs are highlighted in blue, so you can see where your work fits."}</p></div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">${S.jStage !== "all" ? `<button class="btn" data-jst="all">Show every stage</button>` : ""}${isAdmin() ? `<button class="btn" data-view="kpiboard">Team KPIs</button>` : `<button class="btn" data-view="kpis">My KPIs</button>`}</div></div>
+   <div class="j-strip">${JOURNEY.map(s => { const K = jKpis(s.k), ppl = [...new Set(K.map(k => k.owner))]; return `<button class="j-st" style="--c:${s.c}" data-jst="${s.k}" aria-pressed="${S.jStage === s.k}"><span class="n">${JOURNEY.indexOf(s) + 1} of 5</span><b>${s.n}</b><span class="n">${plural(K.length, "KPI")} · ${plural(ppl.length, "person", "people")}</span><span class="row"><span class="stack">${ppl.slice(0, 4).map(k => av(k, "sm")).join("")}</span>${s.gaps.length ? `<span class="gap">${s.gaps.length} gap${s.gaps.length > 1 ? "s" : ""}</span>` : ""}</span></button>`; }).join("")}</div>
+   <div class="j-arrow">Entice → Enter → Engage → Exit → Extend · <b>${plural(all.length, "KPI")}</b>${isAdmin() ? ` across the team` : mine ? ` of yours` : ""} · <b>${gaps} gaps</b> from the first graduation cycle (the orange notes)</div>
+   ${show.map(jStage).join("")}`;
+}
+
+/* ---------- Special projects ---------- */
+function pCard(p) {
+  const can = isAdmin() || p.owner === S.me || p.sponsor === S.me, notes = S.pnotes.filter(n => n.project_id === p.id), st = { active: ["Active", "green"], paused: ["Paused", "amber"], done: ["Done", "blue"] }[p.status] || ["Active", "green"];
+  return `<article class="pj"><div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:flex-start"><div><h2>${esc(p.title)}</h2>
+     <div class="meta"><span class="who">${av(p.owner, "sm")}${esc(P(p.owner).short)}</span><span>reports to</span><span class="who">${av(p.sponsor, "sm")}${esc(P(p.sponsor).short)}</span>${p.due ? `<span>Due ${fmtY(p.due)}</span>` : ""}<span>Only ${esc(P(p.owner).short)}, ${esc(P(p.sponsor).short)} and HR can see this</span></div></div>
+     <span class="pill ${st[1]}"><i></i>${st[0]}</span></div>
+    ${p.summary ? `<p style="margin:0 0 6px">${esc(p.summary)}</p>` : ""}
+    <div style="display:flex;justify-content:space-between;font-size:12.5px;color:var(--mute)"><span>Progress</span><b style="color:var(--ink)">${p.progress || 0}%</b></div><div class="bar"><i style="width:${p.progress || 0}%"></i></div>
+    ${p.next_step ? `<div class="nx"><b>Next step:</b> ${esc(p.next_step)}</div>` : ""}
+    ${can ? `<details style="margin-top:6px"><summary class="more" style="font-size:13px;cursor:pointer">Update this project</summary><div class="pj-f" style="margin-top:10px">
+       <div><label for="pp-${p.id}">Progress (%)</label><input class="input" id="pp-${p.id}" type="number" min="0" max="100" value="${p.progress || 0}"></div>
+       <div><label for="ps-${p.id}">Status</label><select class="select" id="ps-${p.id}">${[["active", "Active"], ["paused", "Paused"], ["done", "Done"]].map(([v, l]) => `<option value="${v}" ${v === p.status ? "selected" : ""}>${l}</option>`).join("")}</select></div>
+       <div class="full"><label for="pn-${p.id}">Next step</label><input class="input" id="pn-${p.id}" value="${esc(p.next_step || "")}"></div>
+       <div><label for="pd-${p.id}">Due date</label><input class="input" id="pd-${p.id}" type="date" value="${esc(p.due || "")}"></div>
+       <div style="display:flex;align-items:flex-end"><button class="btn red" data-psave="${p.id}">Save</button></div></div></details>` : ""}
+    <div class="notes"><b style="font-size:13.5px">Updates</b>
+     ${can ? `<div style="display:flex;gap:8px;margin:8px 0"><label class="sr" for="pu-${p.id}">Add an update</label><input class="input" id="pu-${p.id}" placeholder="What happened? e.g. Demo of HubSpot booked for Tuesday"><button class="btn" data-pnote="${p.id}">Add</button></div>` : ""}
+     ${notes.length ? notes.slice(0, 8).map(n => `<div class="note">${av(n.by, "sm")}<div>${esc(n.note)}<small>${esc(P(n.by).short)} · ${new Date(n.at).toLocaleDateString("en-GB", { day: "numeric", month: "short" })}</small></div></div>`).join("") : `<p class="j-empty">No updates yet.</p>`}</div></article>`;
+}
+function vProjects() {
+  const L = myProjects();
+  return `<div class="head"><div><h1>Special projects</h1><p>Projects that report straight to Prof, outside the normal line. Only the person leading it, Prof and HR can see each one.</p></div>${isAdmin() ? `<button class="btn red" data-pnew="1">New project</button>` : ""}</div>
+   ${S.pNew && isAdmin() ? `<section class="pj"><h2 style="margin-bottom:10px">New special project</h2><div class="pj-f">
+     <div class="full"><label for="pf-t">Project</label><input class="input" id="pf-t" placeholder="e.g. Alumni database clean-up"></div>
+     <div><label for="pf-o">Led by</label><select class="select" id="pf-o">${S.people.filter(x => x.dept).map(x => `<option value="${x.key}">${esc(x.short)} · ${esc(x.title)}</option>`).join("")}</select></div>
+     <div><label for="pf-s">Reports to</label><select class="select" id="pf-s">${S.people.filter(x => x.dept).map(x => `<option value="${x.key}" ${x.key === "gordon" ? "selected" : ""}>${esc(x.short)}</option>`).join("")}</select></div>
+     <div class="full"><label for="pf-sum">What it is</label><input class="input" id="pf-sum"></div>
+     <div class="full"><label for="pf-n">First next step</label><input class="input" id="pf-n"></div>
+     <div><label for="pf-d">Due date (optional)</label><input class="input" id="pf-d" type="date"></div>
+     <div class="full err" id="pf-err"></div>
+     <div class="full" style="display:flex;gap:8px"><button class="btn red" data-padd="1">Create project</button><button class="btn" data-pnew="0">Cancel</button></div></div></section>` : ""}
+   ${L.length ? L.map(pCard).join("") : `<section class="card"><p class="empty">No special projects yet.</p></section>`}`;
+}
+
+/* ---------- events ---------- */
+document.addEventListener("click", async e => {
+  const t = e.target.closest("[data-jst],[data-jkpi],[data-pnew],[data-padd],[data-psave],[data-pnote]"); if (!t) return;
+  const d = t.dataset;
+  if (d.jst !== undefined) { S.jStage = d.jst; render(); if (d.jst !== "all") { const el = document.getElementById("j-" + d.jst); if (el) el.scrollIntoView({ behavior: "smooth", block: "start" }); } return; }
+  if (d.jkpi !== undefined) { S.kpiFor = d.jkpi === S.me ? null : d.jkpi; go("kpis"); return; }
+  if (d.pnew !== undefined) { S.pNew = d.pnew === "1"; render(); return; }
+  if (d.padd) {
+    const g = id => $("#" + id).value.trim(), row = { title: g("pf-t"), owner: g("pf-o"), sponsor: g("pf-s"), summary: g("pf-sum") || null, next_step: g("pf-n") || null, due: g("pf-d") || null };
+    if (!row.title) return $("#pf-err").textContent = "Give the project a name.";
+    const { data, error } = await sb.from("hub_projects").insert(row).select().single();
+    if (error) return toast(error.message); S.projects.push(data); S.pNew = false; render(); toast("Project created"); return;
+  }
+  if (d.psave) {
+    const id = d.psave, p = S.projects.find(x => x.id === id), patch = { progress: Math.max(0, Math.min(100, Number($("#pp-" + id).value) || 0)), status: $("#ps-" + id).value, next_step: $("#pn-" + id).value.trim() || null, due: $("#pd-" + id).value || null, updated_at: new Date().toISOString() };
+    const { data, error } = await sb.from("hub_projects").update(patch).eq("id", id).select().single();
+    if (error) return toast(error.message); Object.assign(p, data); render(); toast("Project updated"); return;
+  }
+  if (d.pnote) {
+    const id = d.pnote, v = $("#pu-" + id).value.trim(); if (!v) return;
+    const { data, error } = await sb.from("hub_project_notes").insert({ project_id: id, note: v }).select().single();
+    if (error) return toast(error.message); S.pnotes.unshift(data); render(); toast("Update added"); return;
+  }
+});
