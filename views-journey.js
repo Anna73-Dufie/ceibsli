@@ -239,14 +239,15 @@ function wbTeam(w) {
 const _vJourneyStage = vJourney;
 vJourney = function () {
   const mine = myTeam(), mode = isAdmin() ? (S.jMode || "team") : "team";
+  if (S.jTeam === undefined || S.jTeam === null && !S.jAll) S.jTeam = isAdmin() && S.me === "gordon" ? null : (mine ? mine.k : null);
   const team = S.jTeam ? WORKBOOK.find(w => w.k === S.jTeam) : (isAdmin() ? null : mine);
   const tabs = !isAdmin() ? "" : `<div class="toolbar" style="margin-bottom:14px"><div class="seg" role="group" aria-label="View"><button data-jmode="team" aria-pressed="${mode === "team"}">By department</button><button data-jmode="stage" aria-pressed="${mode === "stage"}">By stage</button></div>
-    ${mode === "team" ? `<div class="seg" role="group" aria-label="Department" style="margin-left:8px;flex-wrap:wrap">${isAdmin() ? `<button data-jteam="" aria-pressed="${!team}">All</button>` : ""}${WORKBOOK.map(w => `<button data-jteam="${w.k}" aria-pressed="${team && team.k === w.k}">${esc(w.n)}${mine && mine.k === w.k ? " (yours)" : ""}</button>`).join("")}</div>` : ""}</div>`;
+    ${mode === "team" ? `<div class="seg" role="group" aria-label="Department" style="margin-left:8px;flex-wrap:wrap">${isAdmin() ? `<button data-jteam="" aria-pressed="${!team}">All departments (HR view)</button>` : ""}${WORKBOOK.map(w => `<button data-jteam="${w.k}" aria-pressed="${team && team.k === w.k}">${esc(w.n)}${mine && mine.k === w.k ? " (yours)" : ""}</button>`).join("")}</div>` : ""}</div>`;
   if (mode === "stage") { const h = _vJourneyStage(), i = h.indexOf('<div class="j-strip">'); return h.slice(0, i) + tabs + h.slice(i); }
   return `<div class="head"><div><h1>Customer journey</h1><p>${isAdmin() ? "Every department's workbook" : "Your department's workbook"}, taken from the Mural the team built: what you do at each stage, from Entice to Extend, and the KPIs that measure it. Orange means a stage your team works on that no KPI measures yet.</p></div>${isAdmin() ? `<button class="btn" data-view="kpiboard">Team KPIs</button>` : `<button class="btn" data-view="kpis">My KPIs</button>`}</div>
    ${tabs}${team ? wbTeam(team) : isAdmin() ? WORKBOOK.map(wbTeam).join("") : `<section class="card"><p class="empty">Your department's workbook isn't set up yet. Ask Anna to add you.</p></section>`}`;
 };
-document.addEventListener("click", e => { const b = e.target.closest("[data-jmode],[data-jteam]"); if (!b) return; if (b.dataset.jmode !== undefined) S.jMode = b.dataset.jmode; if (b.dataset.jteam !== undefined) S.jTeam = b.dataset.jteam || null; render(); });
+document.addEventListener("click", e => { const b = e.target.closest("[data-jmode],[data-jteam]"); if (!b) return; if (b.dataset.jmode !== undefined) S.jMode = b.dataset.jmode; if (b.dataset.jteam !== undefined) { S.jTeam = b.dataset.jteam || null; S.jAll = !b.dataset.jteam; } render(); });
 
 /* ---------- each person sees only their own area ---------- */
 const teamKeys = () => { const g = myTeam(), set = new Set([S.me, ...(g ? g.who : [])]); S.people.forEach(p => { if (p.manager === S.me || p.manager2 === S.me) set.add(p.key); }); return [...set]; };
