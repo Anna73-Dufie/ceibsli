@@ -203,12 +203,30 @@ function kForm(k) {
    <div class="err full" id="kf-err"></div>
    <div class="full" style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn red" type="button" data-ksave="${k.id || ""}">${isNew ? "Add KPI" : "Save changes"}</button><button class="btn" type="button" data-close="1">Cancel</button>${!isNew ? `<button class="btn" type="button" style="margin-left:auto;border-color:var(--red);color:var(--red)" data-kdel="${k.id}">Delete</button>` : ""}</div></form>`, "");
 }
+/* who looks after what, so a handoff goes to the right person */
+const OWNERS = [
+  { t: "Catering and supplies", k: "celestine", w: ["catering", "lunch", "food", "snack", "supplies", "feeding", "inventory", "venue", "event"] },
+  { t: "Fees and payments", k: "nicholas", w: ["fee", "fees", "payment", "invoice", "receipt", "petty cash", "bpm", "refund", "pay "] },
+  { t: "Transport and pick-ups", k: "kofi", w: ["pick", "pickup", "pick-up", "driver", "airport", "transport", "car", "drop"] },
+  { t: "Facilities, water and power", k: "ernest", w: ["water", "electric", "power", "generator", "ac ", "aircon", "washroom", "clean", "set-up", "setup", "room"] },
+  { t: "Faculty letters and Canvas", k: "daniel", w: ["faculty", "canvas", "lms", "evaluation", "grades", "transcript", "timetable"] },
+  { t: "Classroom, printing and materials", k: "anna", w: ["print", "name tag", "materials", "pack", "classroom", "case"] },
+  { t: "Design, flyers and social posts", k: "dela", w: ["flyer", "brochure", "design", "post", "linkedin", "social", "photo", "video", "crm"] },
+  { t: "Marketing and enrolment", k: "samuel", w: ["marketing", "enrol", "lead", "info session", "partner", "campaign"] },
+  { t: "Prof's diary and meetings", k: "rebecca", w: ["prof's diary", "meeting with prof", "schedule prof", "appointment", "minutes"] },
+  { t: "China and Shanghai requests", k: "cassie", w: ["china", "shanghai", "immersion", "visa", "chinese"] },
+  { t: "Corporate proposals", k: "sylvia", w: ["proposal", "corporate client", "custom programme", "tender"] }
+];
+const ownerFor = txt => { const x = " " + String(txt || "").toLowerCase() + " "; return OWNERS.find(o => o.k !== S.me && o.w.some(w => x.includes(w))); };
+document.addEventListener("click", e => { const b = e.target.closest("[data-hopick]"); if (!b) return; const sel = $("#ho-on"); if (sel) sel.value = b.dataset.hopick; document.querySelectorAll("[data-hopick]").forEach(x => x.style.background = x === b ? "var(--blue-soft)" : "#fff"); const h = $("#ho-hint"); if (h) h.textContent = ""; });
+document.addEventListener("input", e => { if (e.target.id !== "ho-title") return; const o = ownerFor(e.target.value), sel = $("#ho-on"), h = $("#ho-hint"); if (!o || !sel || !h || !S.people.some(p => p.key === o.k)) { if (h) h.textContent = ""; return; } if (!sel.value) { sel.value = o.k; document.querySelectorAll("[data-hopick]").forEach(x => x.style.background = x.dataset.hopick === o.k ? "var(--blue-soft)" : "#fff"); } h.innerHTML = `Sounds like <b>${esc(o.t.toLowerCase())}</b>, which <b>${esc(P(o.k).short)}</b> looks after.`; });
 function hoForm(o) {
   const myTasksOpen = myTasks().filter(isOpen).sort((a, b) => a.due.localeCompare(b.due)).slice(0, 60);
   const forWhom = isAdmin() ? peopleOpts(o.waiting || S.me) : "";
   return drawerWrap("Handoff", "I'm waiting on someone", `<form class="form2" id="hoform">
    ${isAdmin() ? `<div class="field full"><label for="ho-w">Who is waiting</label><select class="select" id="ho-w">${forWhom}</select></div>` : ""}
-   <div class="field full"><label for="ho-title">What do you need?</label><input class="input" id="ho-title" value="${esc(o.title || "")}" placeholder="e.g. Confirm WELA lunch for 40 on 12 March"></div>
+   <div class="field full"><span class="label" style="display:block;font-size:12.5px;font-weight:650;margin-bottom:6px">Who looks after it? Tap one</span><div style="display:flex;flex-wrap:wrap;gap:6px">${OWNERS.filter(x => x.k !== S.me && S.people.some(p => p.key === x.k)).map(x => `<button type="button" class="chip" style="cursor:pointer;border:1px solid var(--line);background:${o.on_whom === x.k ? "var(--blue-soft)" : "#fff"}" data-hopick="${x.k}">${esc(x.t)} · <b>${esc(P(x.k).short)}</b></button>`).join("")}</div></div>
+   <div class="field full"><label for="ho-title">What do you need?</label><input class="input" id="ho-title" value="${esc(o.title || "")}" placeholder="e.g. Confirm WELA lunch for 40 on 12 March"><div class="muted" id="ho-hint" style="font-size:12.5px;margin-top:4px"></div></div>
    <div class="field"><label for="ho-on">From whom</label><select class="select" id="ho-on"><option value="">Choose…</option>${peopleOpts(o.on_whom || "", p => p.key !== S.me)}</select></div>
    <div class="field"><label for="ho-kind">Type</label><select class="select" id="ho-kind">${Object.entries(HOKIND).map(([k, l]) => `<option value="${k}" ${k === (o.kind || "action") ? "selected" : ""}>${l}</option>`).join("")}</select></div>
    <div class="field"><label for="ho-due">Needed by</label><input class="input" id="ho-due" type="date" value="${esc(o.due || "")}"></div>
