@@ -193,7 +193,7 @@ document.addEventListener("click", async e => {
 FAM.Projects = "#0F766E"; FAM_LABEL.Projects = "Projects & preparation";
 const WORKBOOK = [
   { k: "marketing", n: "Marketing & admissions", who: ["samuel", "dela", "chigozirim"], duties: {
-    entice: ["Run online ads on Google and social media", "Plan info sessions and webinars, with Google Forms for sign-up", "Film and share alumni videos and testimonials", "Find and attend education fairs", "Keep the CRM and leads list current", "Track which channels bring the most prospects"],
+    entice: ["Run online ads on Google and social media", "Plan info sessions and webinars, with Google Forms for sign-up", "Film and share alumni videos and testimonials", "Find and attend education fairs", "Keep the CRM of corporate clients, partners and prospects current", "Track which channels bring the most prospects"],
     enter: ["Keep the programme page current: tuition, class size, dates", "Follow up every enquiry and call back about fees", "Guide applicants until their documents are complete"],
     engage: ["Take photos and capture impact stories at each module", "Share class composition and welcome details"],
     exit: ["Photos, media capture and interviews at graduation", "Design the graduation booklet and materials"],
@@ -270,3 +270,34 @@ vTeam = function () {
 };
 /* two line managers (Anna: Daniel for programmes, Prof for research) */
 const reportsLine = p => p.manager_note ? esc(p.manager_note) : p.manager ? "reports to " + esc(P(p.manager).short) + (p.manager2 ? " and " + esc(P(p.manager2).short) : "") : "";
+
+/* ---------- Team KPIs: your department, plus any team you add when they're involved in your work ---------- */
+S.tlinks = [];
+const _loadAllT = loadAll; loadAll = async function () { await _loadAllT(); try { const { data } = await sb.from("hub_team_links").select("*"); S.tlinks = data || []; } catch (_) { } };
+const myLinked = () => S.tlinks.filter(l => l.viewer === S.me).map(l => l.dept);
+const _NAVJ3 = NAV;
+NAV = function () { const L = _NAVJ3(); if (!L.some(x => x[0] === "kpiboard") && P(S.me).dept) { const i = L.findIndex(x => x[0] === "reports"); L.splice(i + 1, 0, ["kpiboard", "Team KPIs"]); } return L; };
+const _vKpiBoardJ = vKpiBoard;
+vKpiBoard = function () {
+  if (isAdmin()) return _vKpiBoardJ();
+  const me = P(S.me), linked = myLinked(), depts = [...new Set(S.people.map(p => p.dept).filter(Boolean))];
+  const vis = S.people.filter(p => p.dept && (p.dept === me.dept || linked.includes(p.dept) || p.manager === S.me));
+  const groups = [me.dept, ...linked].filter((d, i, a) => d && a.indexOf(d) === i);
+  const other = depts.filter(d => !groups.includes(d));
+  return `<div class="head"><div><h1>Team KPIs</h1><p>Your department's KPIs. When another team is involved in your work, add them here to see their KPIs too. You can only update your own.</p></div></div>
+   <section class="card" style="margin-bottom:16px;display:flex;gap:10px;flex-wrap:wrap;align-items:center"><b style="font-size:13.5px">Teams you see:</b>
+    <span class="chip" style="background:var(--blue-soft);color:var(--blue)">${esc(me.dept)} (yours)</span>
+    ${linked.map(d => `<span class="chip">${esc(d)} <button class="more" data-tlrm="${esc(d)}" aria-label="Remove ${esc(d)}" style="font-size:12px;margin-left:4px">✕</button></span>`).join("")}
+    ${other.length ? `<label class="sr" for="tl-add">Add a team</label><select class="select sm" id="tl-add" style="width:auto"><option value="">+ Add a team you work with…</option>${other.map(d => `<option>${esc(d)}</option>`).join("")}</select>` : ""}</section>
+   ${groups.map(d => { const ppl = vis.filter(p => p.dept === d), L = S.kpis.filter(k => ppl.some(p => p.key === k.owner)); return `<section class="k-dept"><h2>${esc(d)} <span class="muted" style="font-weight:500;font-size:13px">${plural(ppl.length, "person", "people")} · ${plural(L.length, "KPI")}</span></h2><div class="card" style="padding:4px 0">${ppl.map(personRow).join("")}</div></section>`; }).join("")}`;
+};
+document.addEventListener("change", async e => {
+  if (e.target.id !== "tl-add" || !e.target.value) return;
+  const { data, error } = await sb.from("hub_team_links").insert({ viewer: S.me, dept: e.target.value }).select().single();
+  if (error) return toast(error.message); S.tlinks.push(data); await kLoad(); render(); toast(data.dept + " added");
+});
+document.addEventListener("click", async e => {
+  const b = e.target.closest("[data-tlrm]"); if (!b) return; const d = b.dataset.tlrm;
+  const { error } = await sb.from("hub_team_links").delete().eq("viewer", S.me).eq("dept", d); if (error) return toast(error.message);
+  S.tlinks = S.tlinks.filter(l => !(l.viewer === S.me && l.dept === d)); await kLoad(); render(); toast(d + " removed");
+});

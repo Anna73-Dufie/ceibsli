@@ -121,7 +121,7 @@ function kTiles(L) {
   return `<div class="k-tiles"><div class="k-tile"><b>${c.total}</b><span>KPIs</span></div><div class="k-tile"><b style="color:var(--green)">${c.on_track + c.achieved}</b><span>On track or achieved</span></div><div class="k-tile"><b style="color:var(--amber)">${c.at_risk}</b><span>At risk</span></div><div class="k-tile"><b style="color:var(--red)">${c.off_track}</b><span>Off track</span></div><div class="k-tile"><b>${c.avg === null ? "—" : c.avg + "%"}</b><span>Average progress</span></div></div>`;
 }
 function vKpis() {
-  const k = S.kpiFor && S.people.some(p => p.key === S.kpiFor) && (S.kpiFor === S.me || manages(S.kpiFor) ) ? S.kpiFor : S.me, p = P(k), mine = k === S.me;
+  const k = S.kpiFor && S.people.some(p => p.key === S.kpiFor) && (S.kpiFor === S.me || manages(S.kpiFor) || S.kpis.some(x => x.owner === S.kpiFor)) ? S.kpiFor : S.me, p = P(k), mine = k === S.me;
   let L = kpisOf(k); const projects = [...new Set(L.map(x => x.project || "Day-to-day"))];
   if (S.kpiProj !== "all") L = L.filter(x => (x.project || "Day-to-day") === S.kpiProj);
   const groups = {}; for (const x of L) (groups[x.project || "Day-to-day"] || (groups[x.project || "Day-to-day"] = [])).push(x);
