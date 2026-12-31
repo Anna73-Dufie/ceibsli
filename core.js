@@ -141,7 +141,7 @@ const ic = k => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stro
 
 /* ---------- frame ---------- */
 function NAV() {
-  const L = [["board", "My workspace"], ["kpis", "My KPIs"], ["work", "My Work"], ["handoffs", "Handoffs"], ["reports", "Weekly report"]];
+  const L = [["board", "My workspace"], ["kpis", "My KPIs"], ["work", "My Work"], ["handoffs", "Handoffs"], ["reports", "Reports"]];
   if (isAdmin() || S.people.some(p => p.manager === S.me)) L.push(["kpiboard", "Team KPIs"]);
   L.push(["overview", "Programme overview"], ["calendar", "2027 Calendar"], ["programmes", "Programmes"]);
   L.push(["team", "Team Progress"], ["workflows", "Workflows"], ["templates", "Templates"]);
