@@ -240,7 +240,7 @@ const _vJourneyStage = vJourney;
 vJourney = function () {
   const mine = myTeam(), mode = isAdmin() ? (S.jMode || "team") : "team";
   if (S.jTeam === undefined || S.jTeam === null && !S.jAll) S.jTeam = isAdmin() && S.me === "gordon" ? null : (mine ? mine.k : null);
-  const team = S.jTeam ? WORKBOOK.find(w => w.k === S.jTeam) : (isAdmin() ? null : mine);
+  const team = !isAdmin() ? mine : S.jTeam ? WORKBOOK.find(w => w.k === S.jTeam) : null;
   const tabs = !isAdmin() ? "" : `<div class="toolbar" style="margin-bottom:14px"><div class="seg" role="group" aria-label="View"><button data-jmode="team" aria-pressed="${mode === "team"}">By department</button><button data-jmode="stage" aria-pressed="${mode === "stage"}">By stage</button></div>
     ${mode === "team" ? `<div class="seg" role="group" aria-label="Department" style="margin-left:8px;flex-wrap:wrap">${isAdmin() ? `<button data-jteam="" aria-pressed="${!team}">All departments (HR view)</button>` : ""}${WORKBOOK.map(w => `<button data-jteam="${w.k}" aria-pressed="${team && team.k === w.k}">${esc(w.n)}${mine && mine.k === w.k ? " (yours)" : ""}</button>`).join("")}</div>` : ""}</div>`;
   if (mode === "stage") { const h = _vJourneyStage(), i = h.indexOf('<div class="j-strip">'); return h.slice(0, i) + tabs + h.slice(i); }
