@@ -301,3 +301,36 @@ document.addEventListener("click", async e => {
   const { error } = await sb.from("hub_team_links").delete().eq("viewer", S.me).eq("dept", d); if (error) return toast(error.message);
   S.tlinks = S.tlinks.filter(l => !(l.viewer === S.me && l.dept === d)); await kLoad(); render(); toast(d + " removed");
 });
+
+/* ---------- who's online now, last seen, and each person's local time ---------- */
+let ONLINE = new Set(), PRES = null, ME0 = null;
+const jcss2 = document.createElement("style");
+jcss2.textContent = `.av{position:relative}.av.on::after{content:"";position:absolute;right:-1px;bottom:-1px;width:9px;height:9px;border-radius:50%;background:#16A34A;border:2px solid #fff}
+.on-row{display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px solid var(--line-2);font-size:13.5px}.on-row:first-child{border-top:0}.on-row .st{margin-left:auto;font-size:12.5px;color:var(--mute);text-align:right}
+.on-dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px;background:#CBD5E1}.on-dot.g{background:#16A34A}`;
+document.head.appendChild(jcss2);
+const _avJ = av; av = function (key, size = "") { const h = _avJ(key, size); return ONLINE.has(key) ? h.replace('class="av', 'class="av on') : h; };
+const localTime = tz => { try { return new Date().toLocaleTimeString("en-GB", { timeZone: tz, hour: "2-digit", minute: "2-digit" }); } catch (_) { return ""; } };
+const myTz = () => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone; } catch (_) { return "Africa/Accra"; } };
+const ago = t => { if (!t) return "Not signed in yet"; const m = Math.round((Date.now() - new Date(t)) / 60000); return m < 5 ? "Active just now" : m < 60 ? `Last seen ${m} min ago` : m < 1440 ? `Last seen ${Math.round(m / 60)} h ago` : `Last seen ${new Date(t).toLocaleDateString("en-GB", { day: "numeric", month: "short" })}`; };
+function presenceStart() {
+  if (PRES || !S.me) return; ME0 = S.me;
+  const beat = () => { if (document.visibilityState === "visible") sb.rpc("hub_seen").then(() => { }, () => { }); };
+  beat(); setInterval(beat, 180000);
+  PRES = sb.channel("flow-online", { config: { presence: { key: ME0 } } });
+  PRES.on("presence", { event: "sync" }, () => { ONLINE = new Set(Object.keys(PRES.presenceState())); const a = document.activeElement; if (["team", "board", "people", "kpiboard"].includes(S.view) && !(a && /INPUT|TEXTAREA|SELECT/.test(a.tagName)) && !S.drawer) soon(); })
+    .subscribe(async st => { if (st === "SUBSCRIBED") { try { await PRES.track({ at: Date.now() }); } catch (_) { } } });
+}
+const _loadAllP = loadAll; loadAll = async function () { await _loadAllP(); try { presenceStart(); } catch (_) { } };
+function onlinePanel(keys) {
+  const ppl = S.people.filter(p => keys.includes(p.key) && p.dept).sort((a, b) => (ONLINE.has(b.key) - ONLINE.has(a.key)) || a.short.localeCompare(b.short));
+  const mine = myTz();
+  return `<section class="card" style="margin-bottom:16px"><div class="ch" style="display:flex;justify-content:space-between;align-items:center"><span>Who's online</span><span class="muted" style="font-size:12.5px;font-weight:500">${ONLINE.size ? plural([...ONLINE].filter(k => keys.includes(k)).length, "person", "people") + " in Flow now" : ""}</span></div>
+   ${ppl.map(p => { const on = ONLINE.has(p.key), tz = p.tz || "Africa/Accra", other = tz !== mine; return `<div class="on-row">${av(p.key, "sm")}<span><b>${esc(p.short)}</b> <span class="muted">${esc(p.title || "")}</span></span><span class="st"><span class="on-dot ${on ? "g" : ""}"></span>${on ? "Online now" : esc(ago(p.last_seen))}${other ? `<br>${esc(tz.split("/")[1] || tz)} · ${localTime(tz)}` : ""}</span></div>`; }).join("")}</section>`;
+}
+const _vTeamP = vTeam;
+vTeam = function () {
+  const html = _vTeamP(), keys = isAdmin() ? S.people.map(p => p.key) : teamKeys();
+  const i = html.indexOf("</div></div>"); const panel = onlinePanel(keys);
+  return i > 0 ? html.slice(0, i + 12) + panel + html.slice(i + 12) : panel + html;
+};
