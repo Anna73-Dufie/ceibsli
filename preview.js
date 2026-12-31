@@ -48,7 +48,8 @@ render = function () {
   const save = { todos: S.todos, me: S.me, kpis: S.kpis, handoffs: S.handoffs, reports: S.reports, students: S.students, accounts: S.accounts, resets: S.resets, viewAs: S.viewAs, kpiFor: S.kpiFor };
   const pk = P(k), admin = pk.access === "admin", sees = o => admin || o === k || P(o).manager === k;
   S.me = k; S.viewAs = null;
-  S.kpis = (save.kpis || []).filter(x => sees(x.owner));
+  const tl = (S.tlinks || []).filter(l => l.viewer === k).map(l => l.dept), team = o => { const d = P(o).dept; return !!d && (d === pk.dept || tl.includes(d)); };
+  S.kpis = (save.kpis || []).filter(x => sees(x.owner) || team(x.owner));
   S.handoffs = (save.handoffs || []).filter(h => h.waiting === k || h.on_whom === k || h.created_by === k || sees(h.waiting) || sees(h.on_whom));
   S.reports = (save.reports || []).filter(r => r.owner === k || P(r.owner).manager === k);
   S.todos = (save.todos || []).filter(t => sees(t.owner) || t.helper === k);
