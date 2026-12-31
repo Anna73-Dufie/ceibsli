@@ -252,6 +252,8 @@ document.addEventListener("click", e => { const b = e.target.closest("[data-jmod
 /* ---------- each person sees only their own area ---------- */
 const teamKeys = () => { const g = myTeam(), set = new Set([S.me, ...(g ? g.who : [])]); S.people.forEach(p => { if (p.manager === S.me || p.manager2 === S.me) set.add(p.key); }); return [...set]; };
 const inProgrammes = () => isAdmin() || canPlan() || (myTeam() || {}).k === "programmes";
+/* people who don't need Team Progress (Kofi, Selassie) */
+const NO_TEAM_VIEW = ["kofi", "ernest"];
 const _NAVJ2 = NAV;
 NAV = function () {
   let L = _NAVJ2();
@@ -259,6 +261,7 @@ NAV = function () {
     const progOnly = ["overview", "programmes", "workflows", "templates", "brief"];
     L = L.filter(([k]) => k !== "people" && (inProgrammes() || !progOnly.includes(k)));
     L = L.map(x => x[0] === "team" ? ["team", "My team"] : x);
+    if (NO_TEAM_VIEW.includes(S.me)) L = L.filter(x => x[0] !== "team");
   }
   return L;
 };
