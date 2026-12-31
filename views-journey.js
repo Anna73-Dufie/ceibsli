@@ -213,8 +213,14 @@ const WORKBOOK = [
     engage: ["Remainder of fees collected", "Share payment information with Programmes so reminders go out"],
     exit: ["Outstanding fees cleared before graduation"],
     extend: ["Immersion deposits and payments recorded"] } },
-  { k: "exec", n: "Executive Office & China–Africa Center", who: ["gordon", "rebecca", "cassie", "sylvia", "damilola"], duties: {
-    entice: ["Corporate proposals and business development", "China–Africa Center leads shared with Marketing"],
+  { k: "bds", n: "Business Development Services", who: ["sylvia"], duties: {
+    entice: ["Find corporate clients and understand what they need", "Write and submit proposals on deadline", "Price custom programmes with Finance"],
+    enter: ["Agree the contract and scope with the client", "Hand the client over to Programmes with a full brief"],
+    engage: ["Check in with the client during the programme"],
+    exit: ["Collect the client's feedback and results"],
+    extend: ["Win repeat or follow-on business from the client"] } },
+  { k: "exec", n: "Executive Office & China–Africa Center", who: ["gordon", "rebecca", "cassie", "damilola"], duties: {
+    entice: ["China–Africa Center leads shared with Marketing"],
     exit: ["Invitations to the diplomatic corps sent early (include the Nigerian ambassador)", "Oath administered with the alumni presidents"],
     extend: ["China immersion: contract, flights and Chinese company visits", "Shanghai and partner requests answered"] } }
 ];
@@ -232,12 +238,34 @@ function wbTeam(w) {
 }
 const _vJourneyStage = vJourney;
 vJourney = function () {
-  const mine = myTeam(), mode = S.jMode || "team";
+  const mine = myTeam(), mode = isAdmin() ? (S.jMode || "team") : "team";
   const team = S.jTeam ? WORKBOOK.find(w => w.k === S.jTeam) : (isAdmin() ? null : mine);
-  const tabs = `<div class="toolbar" style="margin-bottom:14px"><div class="seg" role="group" aria-label="View"><button data-jmode="team" aria-pressed="${mode === "team"}">By department</button><button data-jmode="stage" aria-pressed="${mode === "stage"}">By stage</button></div>
+  const tabs = !isAdmin() ? "" : `<div class="toolbar" style="margin-bottom:14px"><div class="seg" role="group" aria-label="View"><button data-jmode="team" aria-pressed="${mode === "team"}">By department</button><button data-jmode="stage" aria-pressed="${mode === "stage"}">By stage</button></div>
     ${mode === "team" ? `<div class="seg" role="group" aria-label="Department" style="margin-left:8px;flex-wrap:wrap">${isAdmin() ? `<button data-jteam="" aria-pressed="${!team}">All</button>` : ""}${WORKBOOK.map(w => `<button data-jteam="${w.k}" aria-pressed="${team && team.k === w.k}">${esc(w.n)}${mine && mine.k === w.k ? " (yours)" : ""}</button>`).join("")}</div>` : ""}</div>`;
   if (mode === "stage") { const h = _vJourneyStage(), i = h.indexOf('<div class="j-strip">'); return h.slice(0, i) + tabs + h.slice(i); }
-  return `<div class="head"><div><h1>Customer journey</h1><p>Your department's workbook, taken from the Mural the team built: what you do at each stage, from Entice to Extend, and the KPIs that measure it. Orange means a stage your team works on that no KPI measures yet.</p></div>${isAdmin() ? `<button class="btn" data-view="kpiboard">Team KPIs</button>` : `<button class="btn" data-view="kpis">My KPIs</button>`}</div>
-   ${tabs}${(team ? [team] : WORKBOOK).map(wbTeam).join("")}`;
+  return `<div class="head"><div><h1>Customer journey</h1><p>${isAdmin() ? "Every department's workbook" : "Your department's workbook"}, taken from the Mural the team built: what you do at each stage, from Entice to Extend, and the KPIs that measure it. Orange means a stage your team works on that no KPI measures yet.</p></div>${isAdmin() ? `<button class="btn" data-view="kpiboard">Team KPIs</button>` : `<button class="btn" data-view="kpis">My KPIs</button>`}</div>
+   ${tabs}${team ? wbTeam(team) : isAdmin() ? WORKBOOK.map(wbTeam).join("") : `<section class="card"><p class="empty">Your department's workbook isn't set up yet. Ask Anna to add you.</p></section>`}`;
 };
 document.addEventListener("click", e => { const b = e.target.closest("[data-jmode],[data-jteam]"); if (!b) return; if (b.dataset.jmode !== undefined) S.jMode = b.dataset.jmode; if (b.dataset.jteam !== undefined) S.jTeam = b.dataset.jteam || null; render(); });
+
+/* ---------- each person sees only their own area ---------- */
+const teamKeys = () => { const g = myTeam(), set = new Set([S.me, ...(g ? g.who : [])]); S.people.forEach(p => { if (p.manager === S.me || p.manager2 === S.me) set.add(p.key); }); return [...set]; };
+const inProgrammes = () => isAdmin() || canPlan() || (myTeam() || {}).k === "programmes";
+const _NAVJ2 = NAV;
+NAV = function () {
+  let L = _NAVJ2();
+  if (!isAdmin()) {
+    const progOnly = ["overview", "programmes", "workflows", "templates", "brief"];
+    L = L.filter(([k]) => k !== "people" && (inProgrammes() || !progOnly.includes(k)));
+    L = L.map(x => x[0] === "team" ? ["team", "My team"] : x);
+  }
+  return L;
+};
+const _vTeamJ = vTeam;
+vTeam = function () {
+  if (isAdmin()) return _vTeamJ();
+  const save = S.people, keep = teamKeys(); S.people = S.people.filter(p => keep.includes(p.key));
+  try { return _vTeamJ().replace("Where everyone is, without a phone call.", "Your department and the people you work with. Work with other departments shows up in Handoffs."); } finally { S.people = save; }
+};
+/* two line managers (Anna: Daniel for programmes, Prof for research) */
+const reportsLine = p => p.manager_note ? esc(p.manager_note) : p.manager ? "reports to " + esc(P(p.manager).short) + (p.manager2 ? " and " + esc(P(p.manager2).short) : "") : "";

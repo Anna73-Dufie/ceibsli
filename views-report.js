@@ -47,7 +47,7 @@ function repForm(r) {
     ${!r ? `<div class="rep-ctx">I've started it for you from this week: <b>${plural(c.done.length, "task")} done</b>, <b>${plural(c.K.length, "KPI")}</b>, <b>${plural(c.wait.length, "handoff")}</b> you're waiting on${c.onme.length ? `, and <b>${c.onme.length}</b> waiting on you` : ""}. Edit it in your own words.</div>` : ""}
     ${REPF.map(([k, l, h]) => `<div><label for="rp-${k}">${l}<small>${h}</small></label><textarea class="textarea" id="rp-${k}">${val(k)}</textarea></div>`).join("")}
     ${team.length ? `<div><label for="rp-team_summary">Team summary for ${esc(P(mgr).short || "Prof")}<small>Your team's week in a few lines, from their reports below: progress, risks, and anything Prof should decide.</small></label><textarea class="textarea" id="rp-team_summary">${esc(r ? r.team_summary || "" : "")}</textarea></div>` : ""}
-    <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn red" data-repsave="submitted">Send to ${esc(mgr ? P(mgr).short : "Prof")}</button><button class="btn" data-repsave="draft">Save draft</button></div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn red" data-repsave="submitted">Send to ${esc(mgr ? P(mgr).short : "Prof")}${P(S.me).manager2 ? " and " + esc(P(P(S.me).manager2).short) : ""}</button><button class="btn" data-repsave="draft">Save draft</button></div>
     <p class="muted" style="font-size:12.5px">Only you and ${mgr ? esc(P(mgr).short) : "your line manager"} can read your report.${team.length ? ` Your team's reports come to you, and your team summary goes to ${esc(P(mgr).short || "Prof")}.` : ""}</p></div>`}</section>`;
 }
 function repView(r, own) {

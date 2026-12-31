@@ -127,7 +127,7 @@ function vKpis() {
   const groups = {}; for (const x of L) (groups[x.project || "Day-to-day"] || (groups[x.project || "Day-to-day"] = [])).push(x);
   const team = mine ? reportsOf(S.me) : [];
   const waitMe = hoOpen().filter(h => h.waiting === k), onMe = hoOpen().filter(h => h.on_whom === k);
-  return `<div class="head"><div>${!mine ? `<button class="more" data-kfor="" style="font-size:13px">← Back to my KPIs</button>` : ""}<h1>${mine ? "My KPIs" : esc(p.short) + "'s KPIs"}</h1><p>${esc(p.title)}${p.dept ? " · " + esc(p.dept) : ""}${p.manager ? " · reports to " + esc(P(p.manager).short) : ""}</p></div>
+  return `<div class="head"><div>${!mine ? `<button class="more" data-kfor="" style="font-size:13px">← Back to my KPIs</button>` : ""}<h1>${mine ? "My KPIs" : esc(p.short) + "'s KPIs"}</h1><p>${esc(p.title)}${p.dept ? " · " + esc(p.dept) : ""}${p.manager ? " · " + (typeof reportsLine === "function" ? reportsLine(p) : "reports to " + esc(P(p.manager).short)) : ""}</p></div>
    <div style="display:flex;gap:8px;flex-wrap:wrap">${manages(k) ? `<button class="btn red" data-knew="${k}">Add a KPI</button>` : ""}<button class="btn" data-view="handoffs">Handoffs${onMe.length ? ` · ${onMe.length} for ${mine ? "you" : esc(p.short)}` : ""}</button></div></div>
   ${kTiles(L)}
   ${waitMe.length || onMe.length ? `<section class="card" style="margin-bottom:16px"><h2 class="ch" style="margin-bottom:6px">Handoffs</h2>${onMe.slice(0, 4).map(h => hoItem(h)).join("")}${waitMe.slice(0, 4).map(h => hoItem(h)).join("")}</section>` : ""}
