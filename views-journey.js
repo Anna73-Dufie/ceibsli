@@ -41,14 +41,14 @@ async function pLoad() {
   S.projects = p.data || []; S.pnotes = n.data || [];
 }
 const _loadAllJ = loadAll; loadAll = async function () { await _loadAllJ(); try { await pLoad(); } catch (_) { } };
-const myProjects = () => S.projects.filter(p => isAdmin() || p.owner === S.me || p.sponsor === S.me);
+const myProjects = () => S.projects.filter(p => isAdmin() || p.owner === S.me || p.sponsor === S.me || (p.members || []).includes(S.me));
 
 /* ---------- navigation ---------- */
 const _NAVJ = NAV;
 NAV = function () {
   const L = _NAVJ(), i = L.findIndex(x => x[0] === "kpis");
   L.splice(i + 1, 0, ["journey", "Customer journey"]);
-  if (myProjects().length || isAdmin()) { const j = L.findIndex(x => x[0] === "reports"); L.splice(j + 1, 0, ["projects", "Special projects"]); }
+  if (myProjects().length || isAdmin() || S.people.some(p => p.manager === S.me)) { const j = L.findIndex(x => x[0] === "reports"); L.splice(j + 1, 0, ["projects", "Projects"]); }
   return L;
 };
 const _vOverviewJ = vOverview;
@@ -132,9 +132,9 @@ function vJourney() {
 
 /* ---------- Special projects ---------- */
 function pCard(p) {
-  const can = isAdmin() || p.owner === S.me || p.sponsor === S.me, notes = S.pnotes.filter(n => n.project_id === p.id), st = { active: ["Active", "green"], paused: ["Paused", "amber"], done: ["Done", "blue"] }[p.status] || ["Active", "green"];
+  const can = isAdmin() || p.owner === S.me || p.sponsor === S.me || (p.members || []).includes(S.me), notes = S.pnotes.filter(n => n.project_id === p.id), st = { active: ["Active", "green"], paused: ["Paused", "amber"], done: ["Done", "blue"] }[p.status] || ["Active", "green"];
   return `<article class="pj"><div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:flex-start"><div><h2>${esc(p.title)}</h2>
-     <div class="meta"><span class="who">${av(p.owner, "sm")}${esc(P(p.owner).short)}</span><span>reports to</span><span class="who">${av(p.sponsor, "sm")}${esc(P(p.sponsor).short)}</span>${p.due ? `<span>Due ${fmtY(p.due)}</span>` : ""}<span>Only ${esc(P(p.owner).short)}, ${esc(P(p.sponsor).short)} and HR can see this</span></div></div>
+     <div class="meta"><span class="who">${av(p.owner, "sm")}${esc(P(p.owner).short)}</span><span>reports to</span><span class="who">${av(p.sponsor, "sm")}${esc(P(p.sponsor).short)}</span>${p.due ? `<span>Due ${fmtY(p.due)}</span>` : ""}${p.kind === "mini" ? `<span class="chip" style="background:#EDE9FE;color:#5B21B6">Mini project</span>` : ""}${(p.members || []).length ? `<span class="stack">${p.members.map(k => av(k, "sm")).join("")}</span><span>with ${esc(p.members.map(k => P(k).short).join(", "))}</span>` : ""}<span>Only the project team, ${esc(P(p.sponsor).short)} and HR can see this</span></div></div>
      <span class="pill ${st[1]}"><i></i>${st[0]}</span></div>
     ${p.summary ? `<p style="margin:0 0 6px">${esc(p.summary)}</p>` : ""}
     <div style="display:flex;justify-content:space-between;font-size:12.5px;color:var(--mute)"><span>Progress</span><b style="color:var(--ink)">${p.progress || 0}%</b></div><div class="bar"><i style="width:${p.progress || 0}%"></i></div>
@@ -151,11 +151,13 @@ function pCard(p) {
 }
 function vProjects() {
   const L = myProjects();
-  return `<div class="head"><div><h1>Special projects</h1><p>Projects that report straight to Prof, outside the normal line. Only the person leading it, Prof and HR can see each one.</p></div>${isAdmin() ? `<button class="btn red" data-pnew="1">New project</button>` : ""}</div>
-   ${S.pNew && isAdmin() ? `<section class="pj"><h2 style="margin-bottom:10px">New special project</h2><div class="pj-f">
+  return `<div class="head"><div><h1>Projects</h1><p>Special projects that report straight to Prof, and Mini Projects that bring people from different teams together, especially in quieter months. Progress counts towards each member's project KPIs. Only the project team, the sponsor and HR can see each one.</p></div>${isAdmin() || S.people.some(x => x.manager === S.me) ? `<button class="btn red" data-pnew="1">New project</button>` : ""}</div>
+   ${S.pNew ? `<section class="pj"><h2 style="margin-bottom:10px">New project</h2><div class="pj-f">
+     <div><label for="pf-k">Type</label><select class="select" id="pf-k"><option value="mini">Mini project (people from any team)</option><option value="special">Special project (reports to Prof)</option></select></div><div></div>
      <div class="full"><label for="pf-t">Project</label><input class="input" id="pf-t" placeholder="e.g. Alumni database clean-up"></div>
      <div><label for="pf-o">Led by</label><select class="select" id="pf-o">${S.people.filter(x => x.dept).map(x => `<option value="${x.key}">${esc(x.short)} · ${esc(x.title)}</option>`).join("")}</select></div>
      <div><label for="pf-s">Reports to</label><select class="select" id="pf-s">${S.people.filter(x => x.dept).map(x => `<option value="${x.key}" ${x.key === "gordon" ? "selected" : ""}>${esc(x.short)}</option>`).join("")}</select></div>
+     <div class="full"><span style="display:block;font-size:12.5px;font-weight:650;margin-bottom:4px">Team members (any department)</span><div style="display:flex;flex-wrap:wrap;gap:6px">${S.people.filter(x => x.dept).map(x => `<label class="chip" style="cursor:pointer;display:inline-flex;gap:6px;align-items:center"><input type="checkbox" class="pf-m" value="${x.key}">${esc(x.short)}</label>`).join("")}</div></div>
      <div class="full"><label for="pf-sum">What it is</label><input class="input" id="pf-sum"></div>
      <div class="full"><label for="pf-n">First next step</label><input class="input" id="pf-n"></div>
      <div><label for="pf-d">Due date (optional)</label><input class="input" id="pf-d" type="date"></div>
@@ -172,7 +174,7 @@ document.addEventListener("click", async e => {
   if (d.jkpi !== undefined) { S.kpiFor = d.jkpi === S.me ? null : d.jkpi; go("kpis"); return; }
   if (d.pnew !== undefined) { S.pNew = d.pnew === "1"; render(); return; }
   if (d.padd) {
-    const g = id => $("#" + id).value.trim(), row = { title: g("pf-t"), owner: g("pf-o"), sponsor: g("pf-s"), summary: g("pf-sum") || null, next_step: g("pf-n") || null, due: g("pf-d") || null };
+    const g = id => $("#" + id).value.trim(), row = { title: g("pf-t"), owner: g("pf-o"), sponsor: g("pf-s"), summary: g("pf-sum") || null, next_step: g("pf-n") || null, due: g("pf-d") || null, kind: g("pf-k") || "special", members: [...document.querySelectorAll(".pf-m:checked")].map(x => x.value).filter(k => k !== g("pf-o")) };
     if (!row.title) return $("#pf-err").textContent = "Give the project a name.";
     const { data, error } = await sb.from("hub_projects").insert(row).select().single();
     if (error) return toast(error.message); S.projects.push(data); S.pNew = false; render(); toast("Project created"); return;

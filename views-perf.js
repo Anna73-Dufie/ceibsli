@@ -112,11 +112,12 @@ function vKudos() {
 }
 
 function vPerf() {
-  const tabs = [...(isAdmin() ? [["score", "Scorecard"]] : []), ["inc", `Incidents and queries${myOpenQueries().length ? " · " + myOpenQueries().length + " to answer" : ""}`], ["kudos", "Recognition"]];
+  const extra = [...(teamOfMe().length ? [["signoff", "Agree KPIs"]] : []), ...(P(S.me).manager || teamOfMe().length ? [["reviews", `Reviews${myReviewOpen() ? " · yours due" : ""}`]] : []), ...(isAdmin() ? [["capacity", "Capacity"]] : [])];
+  const tabs = [...(isAdmin() ? [["score", "Scorecard"]] : []), ["inc", `Incidents and queries${myOpenQueries().length ? " · " + myOpenQueries().length + " to answer" : ""}`], ["kudos", "Recognition"], ...extra];
   if (!tabs.some(t => t[0] === S.perfTab)) S.perfTab = myOpenQueries().length ? "inc" : tabs[0][0];
-  const body = S.perfTab === "score" ? vScore() : S.perfTab === "inc" ? vInc() : vKudos();
-  return `<div class="head"><div><h1>Performance</h1><p>Our 2027 KPI-driven way of working: each person's KPIs on Prof's seven areas, incidents and queries recorded fairly, and good work recognised, all according to the handbook.</p></div></div>
-   <div class="toolbar"><div class="seg" role="group" aria-label="Performance">${tabs.map(([k, l]) => `<button data-perftab="${k}" aria-pressed="${S.perfTab === k}">${l}</button>`).join("")}</div></div>${body}`;
+  const B = { score: vScore, inc: vInc, kudos: vKudos, signoff: vSignoff, reviews: vReviews, capacity: vCapacity };
+  return `<div class="head"><div><h1>Performance</h1><p>Our 2027 KPI-driven way of working: each person's KPIs on Prof's seven areas, agreed with their line manager, reviewed every quarter, incidents and queries recorded fairly, and good work recognised, all according to the handbook.</p></div></div>
+   <div class="toolbar"><div class="seg" role="group" aria-label="Performance" style="flex-wrap:wrap">${tabs.map(([k, l]) => `<button data-perftab="${k}" aria-pressed="${S.perfTab === k}">${l}</button>`).join("")}</div></div>${B[S.perfTab]()}`;
 }
 
 document.addEventListener("click", async e => {
@@ -140,4 +141,91 @@ document.addEventListener("click", async e => {
     if (!row.message) return $("#kd-err").textContent = "Say what they did.";
     const { data, error } = await sb.from("hub_kudos").insert(row).select().single(); if (error) return toast(error.message);
     S.kudos.unshift(data); S.kudNew = false; render(); toast("Posted. Thank you for recognising a colleague."); return; }
+});
+
+/* ---------- KPI sign-off, quarterly reviews, early warning, capacity ---------- */
+Object.assign(S, { reviews: [], revOpen: null });
+const Q_NOW = (() => { const d = pd(TODAY); return `Q${Math.floor(d.getMonth() / 3) + 1} ${d.getFullYear()}`; })();
+const _perfLoad2 = perfLoad;
+perfLoad = async function () { await _perfLoad2(); const { data } = await sb.from("hub_reviews").select("*"); S.reviews = data || []; };
+const teamOfMe = () => S.people.filter(p => p.dept && p.key !== S.me && (isAdmin() || p.manager === S.me || p.manager2 === S.me));
+const myReviewOpen = () => { const r = S.reviews.find(x => x.person === S.me && x.period === Q_NOW); return !!P(S.me).manager && (!r || r.status === "open"); };
+
+/* tasks that could turn into "emergencies": not started and due within 3 days, or overdue */
+const atRiskTasks = keys => (S.tasks || []).filter(t => keys.includes(t.owner) && t.status === "todo" && t.due && diff(t.due, TODAY) <= 3).sort((a, b) => a.due.localeCompare(b.due));
+function earlyWarn(keys) {
+  const L = atRiskTasks(keys); if (!L.length) return "";
+  return `<section class="card" style="border-left:4px solid #DC2626;margin-bottom:18px"><h2 class="ch" style="color:#B91C1C">Could become an emergency · ${plural(L.length, "task")}</h2><p class="muted" style="font-size:13px;margin:0 0 8px">Not started yet and due within 3 days, or already late. A quick check now avoids last-minute costs.</p>
+   ${L.slice(0, 12).map(t => `<div class="on-row">${av(t.owner, "sm")}<span><b>${esc(t.title)}</b><br><span class="muted" style="font-size:12.5px">${esc((SID[t.session_id] || {}).programme || "")} ${esc((SID[t.session_id] || {}).short || "")}</span></span><span class="st"><b style="color:${t.due < TODAY ? "#B91C1C" : "#B45309"}">${t.due < TODAY ? "Late · " : ""}${fmt(t.due)}</b><br>${esc(P(t.owner).short)}</span></div>`).join("")}${L.length > 12 ? `<p class="muted" style="font-size:12.5px">and ${L.length - 12} more</p>` : ""}</section>`;
+}
+const _vScore2 = vScore;
+vScore = function () { return earlyWarn(S.people.map(p => p.key)) + _vScore2(); };
+
+function vSignoff() {
+  const T = teamOfMe();
+  return `<section class="card"><h2 class="ch">Agree KPIs with your team</h2><p class="muted" style="font-size:13px;margin:0 0 10px">Check each person's draft KPIs, change any targets, then agree them. Once agreed, the KPIs are the basis for ${Q_NOW} reviews.</p>
+   ${T.map(p => { const K = (S.kpis || []).filter(k => k.owner === p.key), d = K.filter(k => k.source === "draft").length, a = K.filter(k => k.source === "agreed").length;
+     return `<div class="on-row">${av(p.key, "sm")}<span><b>${esc(p.short)}</b> <span class="muted">${esc(p.title || "")}</span><br><span class="muted" style="font-size:12.5px">${plural(K.length, "KPI")} · <b style="color:#15803D">${a} agreed</b> · ${d} draft</span></span><span class="st" style="display:flex;gap:6px;justify-content:flex-end"><button class="btn sm" data-kfor="${p.key}">Check KPIs</button>${d ? `<button class="btn sm red" data-kagreeall="${p.key}">Agree all ${d}</button>` : ""}</span></div>`; }).join("") || `<p class="empty">Nobody reports to you.</p>`}</section>`;
+}
+
+function revEvidence(k) {
+  const K = (S.kpis || []).filter(x => x.owner === k), I = S.incidents.filter(x => x.person === k), Ku = S.kudos.filter(x => x.to_person === k), R = (S.reports || []).filter(x => x.owner === k && x.status !== "draft");
+  return `<div class="sc-grid" style="margin:10px 0">${scCard("KPIs", K)}<div class="sc"><b>Reports sent</b><span class="big">${R.length}</span> <small>weekly and monthly</small></div><div class="sc"><b>Incidents and queries</b><span class="big" style="color:${I.length ? "#B91C1C" : "#15803D"}">${I.length}</span> <small>${I.filter(x => x.kind === "query").length} queries</small></div><div class="sc"><b>Recognition</b><span class="big" style="color:#B45309">${Ku.length}</span> <small>thank-yous received</small></div></div>`;
+}
+function revForm(k) {
+  const r = S.reviews.find(x => x.person === k && x.period === Q_NOW) || {}, me = k === S.me, mg = manages(k) && !me, v = f => esc(r[f] || "");
+  const stars = [1, 2, 3, 4, 5].map(n => `<option value="${n}" ${r.rating === n ? "selected" : ""}>${n} · ${["Below expectations", "Partly meets", "Meets expectations", "Exceeds", "Outstanding"][n - 1]}</option>`).join("");
+  return `<section class="card">${!me ? `<button class="more" data-revclose="1" style="font-size:13px">← Back</button>` : ""}<div style="display:flex;justify-content:space-between;gap:10px;align-items:center;margin:6px 0"><h2 class="ch">${esc(P(k).name)} · ${Q_NOW} review</h2><span class="pill ${r.status === "reviewed" || r.status === "signed" ? "green" : r.status === "self_done" ? "blue" : "amber"}"><i></i>${{ open: "Self-assessment due", self_done: "With the manager", reviewed: "Reviewed", signed: "Signed off" }[r.status || "open"]}</span></div>
+   <p class="muted" style="font-size:13px;margin:0">Evidence from Flow for this quarter:</p>${revEvidence(k)}
+   <div class="pf-f">
+    <div class="full"><label for="rv-w">What went well this quarter (${me ? "you" : esc(P(k).short)})</label><textarea class="textarea" id="rv-w" rows="3" ${me && r.status !== "reviewed" ? "" : "readonly"}>${v("self_went_well")}</textarea></div>
+    <div class="full"><label for="rv-i">What could have gone better</label><textarea class="textarea" id="rv-i" rows="3" ${me && r.status !== "reviewed" ? "" : "readonly"}>${v("self_improve")}</textarea></div>
+    <div class="full"><label for="rv-s">Support needed</label><textarea class="textarea" id="rv-s" rows="2" ${me && r.status !== "reviewed" ? "" : "readonly"}>${v("self_support")}</textarea></div>
+    ${mg || r.status === "reviewed" || r.status === "signed" ? `
+    <div><label for="rv-r">Overall rating</label><select class="select" id="rv-r" ${mg ? "" : "disabled"}><option value="">Choose</option>${stars}</select></div><div></div>
+    <div class="full"><label for="rv-st">Strengths</label><textarea class="textarea" id="rv-st" rows="2" ${mg ? "" : "readonly"}>${v("strengths")}</textarea></div>
+    <div class="full"><label for="rv-d">To develop next quarter</label><textarea class="textarea" id="rv-d" rows="2" ${mg ? "" : "readonly"}>${v("develop")}</textarea></div>
+    <div class="full"><label for="rv-c">Comment</label><textarea class="textarea" id="rv-c" rows="2" ${mg ? "" : "readonly"}>${v("manager_comment")}</textarea></div>` : ""}
+    <div class="full" style="display:flex;gap:8px;flex-wrap:wrap">
+     ${me && r.status !== "reviewed" && r.status !== "signed" ? `<button class="btn red" data-revsave="self">Send to my line manager</button><button class="btn" data-revsave="draft">Save</button>` : ""}
+     ${mg && r.status !== "signed" ? `<button class="btn red" data-revsave="review">Complete review</button>` : ""}
+     ${me && r.status === "reviewed" ? `<button class="btn red" data-revsave="sign">I've read my review</button>` : ""}</div>
+    <p class="full muted" style="font-size:12.5px;margin:0">Only ${me ? "you" : esc(P(k).short)}, the line manager, Prof and HR can see this review.</p></div></section>`;
+}
+function vReviews() {
+  if (S.revOpen) return revForm(S.revOpen);
+  const T = teamOfMe();
+  return `${P(S.me).manager ? revForm(S.me) : ""}${T.length ? `<section class="card" style="margin-top:16px"><h2 class="ch">${isAdmin() ? "Everyone's" : "Your team's"} ${Q_NOW} reviews</h2>
+   ${T.map(p => { const r = S.reviews.find(x => x.person === p.key && x.period === Q_NOW); return `<button class="rep-row" data-revopen="${p.key}"><span class="who" style="gap:10px">${av(p.key)}<span><b style="display:block">${esc(p.name)}</b><span class="muted" style="font-size:12.5px">${esc(p.title || "")}</span></span></span><span class="pill ${!r || r.status === "open" ? "grey" : r.status === "self_done" ? "blue" : "green"}"><i></i>${!r || r.status === "open" ? "Not started" : r.status === "self_done" ? "Ready for you" : r.status === "reviewed" ? "Reviewed" + (r.rating ? " · " + r.rating + "/5" : "") : "Signed off"}</span><span class="muted">›</span></button>`; }).join("")}</section>` : ""}`;
+}
+
+function vCapacity() {
+  const to = addDays(TODAY, 30), L = S.people.filter(p => p.dept).map(p => {
+    const t = (S.tasks || []).filter(x => (x.owner === p.key || x.co_owner === p.key) && x.status !== "done" && x.status !== "na" && x.due && x.due <= to).length;
+    const d = (S.todos || []).filter(x => x.owner === p.key && x.status !== "done" && x.due && x.due <= to).length;
+    const pj = S.projects.filter(x => x.status === "active" && (x.owner === p.key || (x.members || []).includes(p.key))).length;
+    return { p, n: t + d + pj * 3, t, d, pj };
+  }).sort((a, b) => a.n - b.n);
+  const lvl = n => n <= 3 ? ["Has capacity", "#15803D", "#DCFCE7"] : n <= 10 ? ["Normal", "#1F5FAE", "#EAF2FC"] : ["Busy", "#B91C1C", "#FEE2E2"];
+  return `<section class="card"><h2 class="ch">Who has capacity in the next 30 days</h2><p class="muted" style="font-size:13px;margin:0 0 10px">Open tasks from the 2027 calendar, to-dos and active projects. People at the top have the most room for a Mini Project or a task from another team.</p>
+   ${L.map(x => { const [l, c, bg] = lvl(x.n); return `<div class="on-row">${av(x.p.key, "sm")}<span><b>${esc(x.p.short)}</b> <span class="muted">${esc(x.p.dept)}</span><br><span class="muted" style="font-size:12.5px">${plural(x.t, "task")} · ${plural(x.d, "to-do")} · ${plural(x.pj, "project")}</span></span><span class="st"><span class="chip" style="background:${bg};color:${c};font-weight:700">${l}</span></span></div>`; }).join("")}</section>`;
+}
+
+document.addEventListener("click", async e => {
+  const t = e.target.closest("[data-kagree],[data-kagreeall],[data-revopen],[data-revclose],[data-revsave]"); if (!t) return; const d = t.dataset;
+  if (d.kagree) { const { data, error } = await sb.from("hub_kpis").update({ source: "agreed" }).eq("id", d.kagree).select().single(); if (error) return toast(error.message); Object.assign(S.kpis.find(k => k.id === d.kagree), data); render(); toast("KPI agreed"); return; }
+  if (d.kagreeall) { const ids = S.kpis.filter(k => k.owner === d.kagreeall && k.source === "draft").map(k => k.id); const { data, error } = await sb.from("hub_kpis").update({ source: "agreed" }).in("id", ids).select(); if (error) return toast(error.message); (data || []).forEach(x => Object.assign(S.kpis.find(k => k.id === x.id), x)); render(); toast(`${ids.length} KPIs agreed with ${P(d.kagreeall).short}`); return; }
+  if (d.revopen) { S.revOpen = d.revopen; render(); return; }
+  if (d.revclose) { S.revOpen = null; render(); return; }
+  if (d.revsave) {
+    const k = S.revOpen || S.me, ex = S.reviews.find(x => x.person === k && x.period === Q_NOW), g = id => $("#" + id) ? $("#" + id).value.trim() : null;
+    let row = { person: k, period: Q_NOW };
+    if (d.revsave === "self" || d.revsave === "draft") Object.assign(row, { self_went_well: g("rv-w"), self_improve: g("rv-i"), self_support: g("rv-s") }, d.revsave === "self" ? { status: "self_done", self_done_at: new Date().toISOString() } : {});
+    if (d.revsave === "review") { if (!g("rv-r")) return toast("Choose a rating first."); Object.assign(row, { rating: Number(g("rv-r")), strengths: g("rv-st"), develop: g("rv-d"), manager_comment: g("rv-c"), status: "reviewed" }); }
+    if (d.revsave === "sign") Object.assign(row, { status: "signed", person_ack_at: new Date().toISOString() });
+    const q = ex ? sb.from("hub_reviews").update(row).eq("id", ex.id) : sb.from("hub_reviews").insert(row);
+    const { data, error } = await q.select().single(); if (error) return toast(error.message);
+    if (ex) Object.assign(ex, data); else S.reviews.push(data);
+    render(); toast({ self: "Sent to your line manager", draft: "Saved", review: "Review completed", sign: "Thank you. Your review is signed off." }[d.revsave]); return;
+  }
 });
