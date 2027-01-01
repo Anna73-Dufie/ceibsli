@@ -321,7 +321,7 @@ document.head.appendChild(jcss2);
 const _avJ = av; av = function (key, size = "") { const h = _avJ(key, size); return ONLINE.has(key) ? h.replace('class="av', 'class="av on') : h; };
 const localTime = tz => { try { return new Date().toLocaleTimeString("en-GB", { timeZone: tz, hour: "2-digit", minute: "2-digit" }); } catch (_) { return ""; } };
 const myTz = () => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone; } catch (_) { return "Africa/Accra"; } };
-const ago = t => { if (!t) return "Not signed in yet"; const m = Math.round((Date.now() - new Date(t)) / 60000); return m < 5 ? "Active just now" : m < 60 ? `Last seen ${m} min ago` : m < 1440 ? `Last seen ${Math.round(m / 60)} h ago` : `Last seen ${new Date(t).toLocaleDateString("en-GB", { day: "numeric", month: "short" })}`; };
+const agoSeen = t => { if (!t) return "Not signed in yet"; const m = Math.round((Date.now() - new Date(t)) / 60000); return m < 5 ? "Active just now" : m < 60 ? `Last seen ${m} min ago` : m < 1440 ? `Last seen ${Math.round(m / 60)} h ago` : `Last seen ${new Date(t).toLocaleDateString("en-GB", { day: "numeric", month: "short" })}`; };
 function presenceStart() {
   if (PRES || !S.me) return; ME0 = S.me;
   const beat = () => { if (document.visibilityState === "visible") sb.rpc("hub_seen").then(() => { }, () => { }); };
@@ -335,7 +335,7 @@ function onlinePanel(keys) {
   const ppl = S.people.filter(p => keys.includes(p.key) && p.dept).sort((a, b) => (ONLINE.has(b.key) - ONLINE.has(a.key)) || a.short.localeCompare(b.short));
   const mine = myTz();
   return `<section class="card" style="margin-bottom:16px"><div class="ch" style="display:flex;justify-content:space-between;align-items:center"><span>Who's online</span><span class="muted" style="font-size:12.5px;font-weight:500">${ONLINE.size ? plural([...ONLINE].filter(k => keys.includes(k)).length, "person", "people") + " in Flow now" : ""}</span></div>
-   ${ppl.map(p => { const on = ONLINE.has(p.key), tz = p.tz || "Africa/Accra", other = tz !== mine; return `<div class="on-row">${av(p.key, "sm")}<span><b>${esc(p.short)}</b> <span class="muted">${esc(p.title || "")}</span></span><span class="st"><span class="on-dot ${on ? "g" : ""}"></span>${on ? "Online now" : esc(ago(p.last_seen))}${other ? `<br>${esc(tz.split("/")[1] || tz)} · ${localTime(tz)}` : ""}</span></div>`; }).join("")}</section>`;
+   ${ppl.map(p => { const on = ONLINE.has(p.key), tz = p.tz || "Africa/Accra", other = tz !== mine; return `<div class="on-row">${av(p.key, "sm")}<span><b>${esc(p.short)}</b> <span class="muted">${esc(p.title || "")}</span></span><span class="st"><span class="on-dot ${on ? "g" : ""}"></span>${on ? "Online now" : esc(agoSeen(p.last_seen))}${other ? `<br>${esc(tz.split("/")[1] || tz)} · ${localTime(tz)}` : ""}</span></div>`; }).join("")}</section>`;
 }
 const _vTeamP = vTeam;
 vTeam = function () {

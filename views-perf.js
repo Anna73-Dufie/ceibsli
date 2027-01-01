@@ -20,8 +20,8 @@ NAV = function () { const L = _NAVPerf(), n = myOpenQueries().length, i = L.find
 const _vOverviewPerf = vOverview;
 vOverview = function () { return S.view === "perf" ? vPerf() : _vOverviewPerf(); };
 
-const pcss = document.createElement("style");
-pcss.textContent = `.sc-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px;margin-bottom:18px}
+const perfCss = document.createElement("style");
+perfCss.textContent = `.sc-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px;margin-bottom:18px}
 .sc{border:1px solid var(--line);border-radius:16px;background:#fff;padding:14px 16px}.sc b{display:block;font-size:13.5px;margin-bottom:8px}.sc .big{font-size:28px;font-weight:800;line-height:1}
 .sc .bar{height:8px;border-radius:999px;background:var(--line-2);overflow:hidden;display:flex;margin:10px 0 6px}.sc .bar i{display:block;height:100%}
 .sc small{color:var(--mute);font-size:12px}.sc-hero{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:18px}
@@ -32,7 +32,7 @@ pcss.textContent = `.sc-grid{display:grid;grid-template-columns:repeat(auto-fill
 .kud .rw{display:inline-block;margin-top:6px;background:#FEF3C7;color:#92400E;border-radius:999px;padding:2px 10px;font-size:12px;font-weight:700}
 .pf-f{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.pf-f .full{grid-column:1/-1}.pf-f label{display:block;font-size:12.5px;font-weight:650;margin-bottom:4px}
 @media (max-width:900px){.sc-hero{grid-template-columns:repeat(2,minmax(0,1fr))}.pf-f{grid-template-columns:1fr}}`;
-document.head.appendChild(pcss);
+document.head.appendChild(perfCss);
 
 /* ---------- scorecard ---------- */
 const kOk = k => k.status === "on_track" || k.status === "achieved";
