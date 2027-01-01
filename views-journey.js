@@ -192,7 +192,7 @@ document.addEventListener("click", async e => {
 /* ---------- Department workbook: what each team does at each stage (from the Mural's "Behind the scenes" rows) ---------- */
 FAM.Projects = "#0F766E"; FAM_LABEL.Projects = "Projects & preparation";
 const WORKBOOK = [
-  { k: "marketing", n: "Marketing & admissions", who: ["samuel", "dela", "chigozirim"], duties: {
+  { k: "marketing", n: "Marketing & admissions", who: ["samuel", "dela"], duties: {
     entice: ["Run online ads on Google and social media", "Plan info sessions and webinars, with Google Forms for sign-up", "Film and share alumni videos and testimonials", "Find and attend education fairs", "Keep the CRM of corporate clients, partners and prospects current", "Track which channels bring the most prospects"],
     enter: ["Keep the programme page current: tuition, class size, dates", "Follow up every enquiry and call back about fees", "Guide applicants until their documents are complete"],
     engage: ["Take photos and capture impact stories at each module", "Share class composition and welcome details"],
@@ -213,13 +213,19 @@ const WORKBOOK = [
     engage: ["Remainder of fees collected", "Share payment information with Programmes so reminders go out"],
     exit: ["Outstanding fees cleared before graduation"],
     extend: ["Immersion deposits and payments recorded"] } },
+  { k: "nigeria", n: "Nigeria office (Lagos & Abuja)", who: ["chigozirim", "damilola"], duties: {
+    entice: ["WELA recruitment and partner events", "AMP Hybrid and ODP lead follow-up", "Media, social media and PR, with the Ghana digital team", "Weekly CRM lead logging, clean-up and reports", "Business Skills promotion"],
+    enter: ["WELA and AMP/ODP admissions", "Payment plans for participants", "Customised programme proposals and client meetings"],
+    engage: ["Marketing Playbook: faculty scheduling, venue and registration", "Business Skills agreement and scheduling", "Travel, venues, catering and photography", "Raise and track expense requests and payments to TSPs"],
+    exit: ["Participant follow-up at the end of each programme"],
+    extend: ["Alumni events, referrals and newsletter", "BusinessDay FBP partner liaison and deliverables"] } },
   { k: "bds", n: "Business Development Services", who: ["sylvia"], duties: {
     entice: ["Find corporate clients and understand what they need", "Write and submit proposals on deadline", "Price custom programmes with Finance"],
     enter: ["Agree the contract and scope with the client", "Hand the client over to Programmes with a full brief"],
     engage: ["Check in with the client during the programme"],
     exit: ["Collect the client's feedback and results"],
     extend: ["Win repeat or follow-on business from the client"] } },
-  { k: "exec", n: "Executive Office & China–Africa Center", who: ["gordon", "rebecca", "cassie", "damilola"], duties: {
+  { k: "exec", n: "Executive Office & China–Africa Center", who: ["gordon", "rebecca", "cassie"], duties: {
     entice: ["China–Africa Center leads shared with Marketing"],
     exit: ["Invitations to the diplomatic corps sent early (include the Nigerian ambassador)", "Oath administered with the alumni presidents"],
     extend: ["China immersion: contract, flights and Chinese company visits", "Shanghai and partner requests answered"] } }
@@ -337,3 +343,20 @@ vTeam = function () {
   const i = html.indexOf("</div></div>"); const panel = onlinePanel(keys);
   return i > 0 ? html.slice(0, i + 12) + panel + html.slice(i + 12) : panel + html;
 };
+
+/* ---------- responsibilities with back-ups (Prof's table for the Nigeria office) ---------- */
+S.areas = [];
+const _loadAllA = loadAll; loadAll = async function () { await _loadAllA(); try { const { data } = await sb.from("hub_areas").select("*").order("sort"); S.areas = data || []; } catch (_) { } };
+function areasTable(office) {
+  const L = S.areas.filter(a => a.office === office); if (!L.length) return "";
+  const nm = k => k ? `<span class="who">${av(k, "sm")}${esc(P(k).short)}</span>` : `<span class="pill amber"><i></i>To be appointed</span>`;
+  return `<section class="j-stage" style="--c:#0E2240;--soft:#F1F5FB"><div class="j-hd"><div><h2>Who covers what · ${esc(office)}</h2><p>Each area has one person responsible and a back-up who steps in during leave or handover, as Prof set out.</p></div></div>
+   <div style="overflow:auto"><table class="tbl" style="width:100%;border-collapse:collapse;font-size:13.5px"><thead><tr style="text-align:left;background:#F7F8FB"><th style="padding:10px 14px">Area</th><th style="padding:10px 14px">Responsible</th><th style="padding:10px 14px">Key tasks</th><th style="padding:10px 14px">Back-up</th></tr></thead>
+   <tbody>${L.map(a => `<tr style="border-top:1px solid var(--line-2)${a.owner === S.me || a.backup === S.me ? ";background:#F8FBFF" : ""}"><td style="padding:10px 14px"><b>${esc(a.area)}</b></td><td style="padding:10px 14px">${nm(a.owner)}</td><td style="padding:10px 14px">${esc(a.tasks || "")}</td><td style="padding:10px 14px">${nm(a.backup)}</td></tr>`).join("")}</tbody></table></div></section>`;
+}
+const _wbTeamA = wbTeam;
+wbTeam = function (w) { const h = _wbTeamA(w); return w.k === "nigeria" ? h + areasTable("Nigeria") : h; };
+if (typeof OWNERS !== "undefined") OWNERS.push(
+  { t: "WELA Lagos & Abuja", k: "chigozirim", w: ["wela lagos", "wela abuja", "abuja", "lagos cohort"] },
+  { t: "AMP Hybrid, ODP and Nigeria CRM", k: "damilola", w: [" amp ", "amp hybrid", " odp ", "nigeria crm", "businessday", "playbook"] },
+  { t: "Nigeria expenses and TSP payments", k: "chigozirim", w: ["nigeria expense", "tsp payment", "nigeria payment"] });

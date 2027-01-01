@@ -2,6 +2,8 @@
 "use strict";
 
 const WHATS_NEW = [
+  "1 Jan 2027: Performance page: Prof's scorecard on the seven areas, incidents and queries (the person replies in Flow), and Recognition to thank colleagues. KPIs can be Role KPIs or Project (non-role) KPIs.",
+  "1 Jan 2027: Nigeria office: Chigozirim and Dami's new responsibilities with back-ups, their workbook and draft KPIs. On the HR leave form, your back-up person is filled in as cover.",
   "31 Dec 2026: Ask Flow, this assistant. Ask about your tasks, KPIs, handoffs, reports, your department's workbook, templates or who looks after what.",
   "31 Dec 2026: Who's online on My team, with last seen and each person's local time (Accra or Lagos).",
   "31 Dec 2026: Reports are weekly and monthly, drafted for you every Friday at 12:00 and on the 1st of each month. Anna's programmes report goes to Daniel and her research report to Prof.",
@@ -31,7 +33,7 @@ function askContext() {
   const pj = (typeof myProjects === "function" ? myProjects() : []).map(p => `- ${p.title} (led by ${P(p.owner).short}, reports to ${P(p.sponsor).short}): ${p.status}, ${p.progress || 0}%, next step: ${p.next_step || "none"}`);
   const adm = isAdmin() ? S.people.filter(p => p.dept).map(p => { const o = (S.tasks || []).filter(t => t.owner === p.key && t.status !== "done" && t.status !== "na" && t.due && t.due < TODAY).length, k = (S.kpis || []).filter(x => x.owner === p.key); return `- ${p.short} (${p.dept}): ${o} overdue tasks, ${k.length} KPIs, ${k.filter(x => x.status === "at_risk" || x.status === "off_track").length} at risk or off track`; }) : [];
   return [`TODAY: ${TODAY}`, `PERSON: ${me.name} (${me.short}), ${me.title}, ${me.dept || ""}. ${typeof reportsLine === "function" ? reportsLine(me) : ""}. ${isAdmin() ? "HR admin: sees every department." : ""}`,
-    "MY OPEN TASKS (next 60 days and overdue):", ...tl, "MY TO-DOS:", ...td, "MY KPIS:", ...kp, "OPEN HANDOFFS:", ...ho, "MY REPORTS:", ...rp,
+    "MY OPEN TASKS (next 60 days and overdue):", ...tl, "MY TO-DOS:", ...td, "MY KPIS:", ...kp, "OPEN HANDOFFS:", ...ho, "MY REPORTS:", ...rp, "QUERIES AND INCIDENTS ABOUT ME:", ...(S.incidents || []).filter(x => x.person === S.me).slice(0, 10).map(x => `- ${x.kind} · ${x.happened_on} · ${x.title} · ${x.status}`), "RECOGNITION I RECEIVED:", ...(S.kudos || []).filter(x => x.to_person === S.me).slice(0, 10).map(x => `- ${x.message} (from ${P(x.from_person).short})`), "RESPONSIBILITIES AND BACK-UPS:", ...(S.areas || []).map(a => `- ${a.office}: ${a.area}: ${a.owner ? P(a.owner).short : "to be appointed"}, back-up ${a.backup ? P(a.backup).short : "none"}; ${a.tasks || ""}`),
     `MY DEPARTMENT'S WORKBOOK (${team ? team.n : "not set"}):`, ...wb, "WHO LOOKS AFTER WHAT:", ...owners, "SPECIAL PROJECTS I CAN SEE:", ...pj,
     "PROGRAMMES IN THE NEXT 4 MONTHS:", ...progs, "PUBLIC HOLIDAYS COMING UP:", ...hol, "TEMPLATES (Templates page):", ...tpl,
     ...(adm.length ? ["TEAM OVERVIEW (HR only):", ...adm] : []), "WHAT'S NEW IN FLOW:", ...WHATS_NEW.map(x => "- " + x)].join("\n");
