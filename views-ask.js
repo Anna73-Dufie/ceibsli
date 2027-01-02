@@ -2,6 +2,7 @@
 "use strict";
 
 const WHATS_NEW = [
+  "2 Jan 2027: New Files page (upload documents by folder, share with your department, the whole office or a project; Ask Flow can find them) and a fresh look for My workspace: trend cards, a completed-vs-due chart and a team workload donut.",
   "1 Jan 2027: Agree KPIs (line managers and Prof sign off each person's draft KPIs), quarterly Reviews with self-assessment and evidence from Flow, early warnings for tasks that could become emergencies, Mini Projects with members from any team, and a Capacity view.",
   "1 Jan 2027: Performance page: Prof's scorecard on the seven areas, incidents and queries (the person replies in Flow), and Recognition to thank colleagues. KPIs can be Role KPIs or Project (non-role) KPIs.",
   "1 Jan 2027: Nigeria office: Chigozirim and Dami's new responsibilities with back-ups, their workbook and draft KPIs. On the HR leave form, your back-up person is filled in as cover.",

@@ -32,7 +32,29 @@ const _loadAllB = loadAll; loadAll = async function () { await _loadAllB(); awai
 const _subB = subscribe; subscribe = function () { _subB(); sb.channel("hub-todo").on("postgres_changes", { event: "*", schema: "public", table: "hub_todos" }, p => { upsert(S.todos, p); soon(); }).subscribe(); };
 
 const progOf = t => { const s = SID[t.session_id]; return s ? (s.family || s.programme || "Other") : "Other"; };
-function wsStat(icon, bg, col, v, l, sub) { return `<div class="ws-stat"><i style="background:${bg};color:${col}">${icon}</i><div><b>${v}</b><span>${l}${sub ? ` · ${sub}` : ""}</span></div></div>`; }
+function wsStat(icon, bg, col, v, l, sub, tr) { return `<div class="ws-stat"><i style="background:${bg};color:${col}">${icon}</i><div><span class="ws-l">${l}</span><b>${v}</b>${tr ? `<span class="ws-tr ${tr.up ? "up" : "down"}">${tr.up ? "↑" : "↓"} ${tr.txt}</span><span class="ws-sub">${tr.vs || "vs last 30 days"}</span>` : sub ? `<span class="ws-sub">${sub}</span>` : ""}</div></div>`; }
+const trendOf = (now, before, goodUp = true) => { if (!now && !before) return null; const pct = before ? Math.round((now - before) / before * 100) : 100; return { up: goodUp ? now >= before : now <= before, txt: `${Math.abs(pct)}%`, raw: pct }; };
+function lineChart(labels, A, B, la, lb) {
+  const W = 560, H = 190, pl = 28, pr = 10, pt = 14, pb = 26, mx = Math.max(4, ...A, ...B), n = labels.length;
+  const x = i => pl + (W - pl - pr) * (n === 1 ? 0.5 : i / (n - 1)), y = v => pt + (H - pt - pb) * (1 - v / mx);
+  const path = D => D.map((v, i) => { if (!i) return `M${x(i)},${y(v)}`; const x0 = x(i - 1), x1 = x(i), c = (x1 - x0) / 2; return `C${x0 + c},${y(D[i - 1])} ${x1 - c},${y(v)} ${x1},${y(v)}`; }).join(" ");
+  const area = D => `${path(D)} L${x(n - 1)},${H - pb} L${x(0)},${H - pb} Z`;
+  const ticks = [0, .25, .5, .75, 1].map(f => Math.round(mx * f));
+  return `<div class="lc"><div class="lc-leg"><span><i style="background:#C8102E"></i>${la}</span><span><i style="background:#0E2240"></i>${lb}</span></div>
+   <svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${la} and ${lb} per week"><defs><linearGradient id="lcA" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#C8102E" stop-opacity=".22"/><stop offset="1" stop-color="#C8102E" stop-opacity="0"/></linearGradient><linearGradient id="lcB" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0E2240" stop-opacity=".12"/><stop offset="1" stop-color="#0E2240" stop-opacity="0"/></linearGradient></defs>
+   ${ticks.map(t => `<line x1="${pl}" x2="${W - pr}" y1="${y(t)}" y2="${y(t)}" stroke="#EEF1F6"/><text x="${pl - 6}" y="${y(t) + 4}" text-anchor="end">${t}</text>`).join("")}
+   <path d="${area(B)}" fill="url(#lcB)"/><path d="${area(A)}" fill="url(#lcA)"/>
+   <path d="${path(B)}" fill="none" stroke="#0E2240" stroke-width="2.2" stroke-linecap="round"/><path d="${path(A)}" fill="none" stroke="#C8102E" stroke-width="2.6" stroke-linecap="round"/>
+   ${labels.map((l, i) => `<g class="lc-pt"><rect x="${x(i) - 22}" y="${pt}" width="44" height="${H - pt - pb}" fill="transparent"/><circle cx="${x(i)}" cy="${y(B[i])}" r="3.5" fill="#fff" stroke="#0E2240" stroke-width="2"/><circle cx="${x(i)}" cy="${y(A[i])}" r="4" fill="#fff" stroke="#C8102E" stroke-width="2.4"/><text x="${x(i)}" y="${H - 6}" text-anchor="middle">${l}</text><title>${l}: ${la} ${A[i]}, ${lb} ${B[i]}</title></g>`).join("")}
+   </svg></div>`;
+}
+const DONUT = ["#C8102E", "#0E2240", "#1F5FAE", "#E0A100", "#15803D", "#7C3AED", "#94A3B8"];
+function donut(parts, centre, sub) {
+  const tot = parts.reduce((a, p) => a + p[1], 0) || 1, R = 54, C = 2 * Math.PI * R; let off = 0;
+  const segs = parts.map((p, i) => { const len = p[1] / tot * C, s = `<circle r="${R}" cx="70" cy="70" fill="none" stroke="${DONUT[i % DONUT.length]}" stroke-width="18" stroke-dasharray="${Math.max(0, len - 2)} ${C}" stroke-dashoffset="${-off}" transform="rotate(-90 70 70)"/>`; off += len; return s; }).join("");
+  return `<div class="dn"><svg viewBox="0 0 140 140" width="150" height="150" role="img" aria-label="${esc(sub)}"><circle r="${R}" cx="70" cy="70" fill="none" stroke="#F1F4F8" stroke-width="18"/>${segs}<text x="70" y="70" text-anchor="middle" class="dn-c">${centre}</text><text x="70" y="88" text-anchor="middle" class="dn-s">${esc(sub)}</text></svg>
+   <div class="dn-leg">${parts.map((p, i) => `<div><i style="background:${DONUT[i % DONUT.length]}"></i><span>${p[2] || esc(p[0])}</span><b>${Math.round(p[1] / tot * 100)}%</b></div>`).join("")}</div></div>`;
+}
 function teamFor(k) { const p = P(k); if (isAdminOf(k)) return orgPeople(); const rep = S.people.filter(x => x.manager === k); return rep.length ? [p, ...rep] : orgPeople().filter(x => x.dept && x.dept === p.dept); }
 const greet2 = () => { const h = new Date().getHours(); return h < 12 ? "Good morning" : h < 17 ? "Good afternoon" : "Good evening"; };
 const isAdminOf = k => P(k).access === "admin";
@@ -40,6 +62,8 @@ const isAdminOf = k => P(k).access === "admin";
 function vBoard() {
   const k = S.me, me = P(k), all = S.tasks.filter(t => t.owner === k || t.co_owner === k), O = all.filter(isOpen);
   const d30 = addDays(TODAY, -30), done30 = all.filter(t => t.status === "done" && t.done_at && t.done_at.slice(0, 10) >= d30).length + S.todos.filter(t => t.owner === k && t.status === "done" && t.done_at && t.done_at.slice(0, 10) >= d30).length;
+  const d60 = addDays(TODAY, -60), inWin = (ts) => ts && ts.slice(0, 10) >= d60 && ts.slice(0, 10) < d30;
+  const done60 = all.filter(t => t.status === "done" && inWin(t.done_at)).length + S.todos.filter(t => t.owner === k && t.status === "done" && inWin(t.done_at)).length;
   const myTodo = S.todos.filter(t => t.owner === k), helping = S.todos.filter(t => t.helper === k && t.owner !== k && t.status !== "done");
   const pending = O.filter(t => t.due <= addDays(TODAY, 30)).length + myTodo.filter(t => t.status !== "done").length;
   const progs = {}; for (const t of all.filter(t => t.status !== "na")) { const g = progOf(t); (progs[g] || (progs[g] = { n: 0, done: 0, late: 0, next: null })); const x = progs[g]; x.n++; if (t.status === "done") x.done++; else { if (t.due < TODAY) x.late++; if (!x.next || t.due < x.next) x.next = t.due; } }
@@ -53,7 +77,9 @@ function vBoard() {
 
   const load = teamFor(k).map(p => [p, S.tasks.filter(t => t.owner === p.key && isOpen(t) && t.due <= addDays(TODAY, 30)).length + S.todos.filter(t => t.owner === p.key && t.status !== "done").length]).sort((a, b) => b[1] - a[1]);
   const mx = Math.max(1, ...load.map(x => x[1]));
-  const workload = load.slice(0, 8).map(([p, n]) => `<div class="wl-row"><span class="who" style="gap:8px">${av(p.key, "sm")}<span style="min-width:0"><b style="font-weight:600;font-size:13px;display:block">${esc(p.short)}</b><span class="muted" style="font-size:11.5px">${esc(p.title)}</span></span></span><span class="prog ${n / mx > .8 ? "amber" : ""}"><i style="width:${Math.round(n / mx * 100)}%"></i></span><span class="pct">${n}</span></div>`).join("");
+  const wlParts = load.filter(x => x[1] > 0), wlTop = wlParts.slice(0, 5).map(([p, n]) => [p.short, n, `${av(p.key, "xs")} ${esc(p.short)}`]), wlRest = wlParts.slice(5).reduce((a, x) => a + x[1], 0);
+  const wlTot = wlParts.reduce((a, x) => a + x[1], 0);
+  const workload = wlTot ? donut([...wlTop, ...(wlRest ? [["Others", wlRest]] : [])], wlTot, "open tasks") + `<p class="muted" style="font-size:12px;margin-top:10px">${wlParts[0] && wlParts[0][1] / wlTot > .4 ? `${esc(wlParts[0][0].short)} carries the most right now. ` : ""}Share of the team's open work in the next 30 days.</p>` : `<p class="empty">No open work for your team in the next 30 days.</p>`;
 
   const people = new Set(teamFor(k).map(p => p.key));
   const acts = [
@@ -73,7 +99,8 @@ function vBoard() {
   const wk = [...Array(8)].map((_, i) => addDays(TODAY, -7 * (7 - i) - 6));
   const doneAt = [...all.filter(t => t.status === "done" && t.done_at).map(t => t.done_at.slice(0, 10)), ...myTodo.filter(t => t.status === "done" && t.done_at).map(t => t.done_at.slice(0, 10))];
   const wkN = wk.map(a => doneAt.filter(d => d >= a && d <= addDays(a, 6)).length), wmx = Math.max(1, ...wkN);
-  const analytics = `<div class="wa">${wk.map((a, i) => `<div><b>${wkN[i] || ""}</b><i style="height:${Math.max(3, Math.round(wkN[i] / wmx * 110))}px;${i === 7 ? "background:#BB141A" : ""}"></i>${fmt(a)}</div>`).join("")}</div><p class="muted" style="font-size:12px;margin:8px 0 0">Tasks you completed each week. This week is in red.</p>`;
+  const wk6 = wk.slice(2), dueN = wk6.map(a => [...all.filter(t => t.status !== "na"), ...myTodo].filter(t => t.due && t.due >= a && t.due <= addDays(a, 6)).length);
+  const analytics = lineChart(wk6.map(a => fmt(a)), wkN.slice(2), dueN, "Completed", "Due");
   // calendar: this month, dots where something of yours is due or a programme runs
   const ym = TODAY.slice(0, 7), first = pd(ym + "-01"), dim = new Date(first.getFullYear(), first.getMonth() + 1, 0).getDate(), lead = (first.getDay() + 6) % 7;
   const dueDays = new Set([...O.map(t => t.due), ...myTodo.filter(t => t.status !== "done").map(t => t.due), ...sess().filter(x => x.start_date).map(x => x.start_date)].filter(d => d && d.startsWith(ym)));
@@ -84,16 +111,16 @@ function vBoard() {
     ...myTodo.filter(t => t.status !== "done" && t.due && t.due >= TODAY).map(t => ({ d: t.due, t: t.title, sub: t.project || "My to-do" }))].sort((a, b) => a.d.localeCompare(b.d)).slice(0, 6);
   const miles = ms.map(m => `<div class="ms-row"><span class="ms-date"><b>${pd(m.d).getDate()}</b><small>${fmt(m.d, { month: "short" })}</small></span><span style="min-width:0"><b style="font-weight:650">${esc(m.t || "")}</b><span class="muted" style="display:block;font-size:12px">${esc(m.sub)}</span></span></div>`).join("") || `<p class="empty">Nothing due in the next 60 days.</p>`;
 
-  return `<div class="ws-hero"><div><h1>${greet2()}, ${esc(me.short)} 👋</h1><p>${esc(me.title)}${me.dept ? " · " + esc(me.dept) : ""}${me.manager ? " · reports to " + esc(P(me.manager).short) : ""}</p></div><button class="btn" style="background:#fff;color:#BB141A;border:0;font-weight:700" data-tdnew="1">+ Add task</button></div>
+  return `<div class="ws-hero"><div><h1>${greet2()}, ${esc(me.short)} 👋</h1><p>Here's what's happening with your work today · ${esc(me.title)}${me.dept ? " · " + esc(me.dept) : ""}${me.manager ? " · reports to " + esc(P(me.manager).short) : ""}</p></div><div class="ws-hero-r"><span class="ws-date">${fmt(TODAY, { weekday: "short", day: "numeric", month: "short", year: "numeric" })}</span><button class="btn red" data-tdnew="1">+ Add task</button></div></div>
   <div class="ws-stats">${wsStat(ICON.board ? `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">${ICON.board}</svg>` : "", "var(--blue-soft)", "var(--blue)", active.length, "Active programmes")}
-   ${wsStat("✓", "var(--green-soft)", "var(--green)", done30, "Tasks completed", "last 30 days")}
+   ${wsStat("✓", "var(--green-soft)", "var(--green)", done30, "Tasks completed", "last 30 days", trendOf(done30, done60))}
    ${wsStat("⏳", "var(--amber-soft)", "var(--amber)", pending, "Pending tasks", "next 30 days")}
    ${wsStat("👥", "#F3E8FF", "#7C3AED", team.length, "Team members", esc(me.dept || ""))}</div>
   ${(() => { const MK = (S.kpis || []).filter(x => x.owner === k).sort((a, b) => (a.sort || 0) - (b.sort || 0)); return `<section class="card" style="margin-bottom:16px"><div class="ch-row"><h2 class="ch">My KPIs</h2><span class="muted" style="font-size:12px">${MK.length ? (MK.some(x => x.source === "draft") ? "Draft, waiting for Prof's review · " : "") + MK[0].period_label : ""}</span><button class="more" data-view="kpis">Update my KPIs ›</button></div>${MK.length ? `<div class="ws-kpis">${MK.map(x => { const tgt = x.target_text || (x.target != null ? x.target + (x.unit === "%" ? "%" : x.unit ? " " + x.unit : "") : "—"), cur = x.current != null ? x.current + (x.unit === "%" ? "%" : "") : "Not yet updated"; return `<div class="ws-kpi"><span class="chip">${esc(x.area || "")}</span><b>${esc(x.title)}</b><div class="muted" style="font-size:12px">Target <b style="display:inline;font-size:12px">${esc(String(tgt))}</b> · Now ${esc(String(cur))}</div></div>`; }).join("")}</div>` : `<p class="empty">No KPIs yet. Your line manager or Prof will add them.</p>`}</section>`; })()}
   <div class="ws-grid"><section class="card"><div class="ch-row"><h2 class="ch">Programme health</h2><button class="more" data-view="work">My Work ›</button></div>${health}</section>
    <section class="card"><div class="ch-row"><h2 class="ch">Team workload</h2><span class="muted" style="font-size:12px">open tasks, next 30 days</span></div>${workload}</section></div>
   ${helping.length ? `<section class="card" style="margin-bottom:16px"><h2 class="ch">You're helping</h2>${helping.map(t => `<div class="act-row">${av(t.owner, "sm")}<div style="flex:1"><b style="font-weight:650">${esc(P(t.owner).short)}</b> asked for your help with <b>${esc(t.title)}</b>${t.due ? ` · by ${fmt(t.due)}` : ""}</div><button class="k-ib" data-tdmove="${t.id}" data-to="review">Done my part</button></div>`).join("")}</section>` : ""}
-  <div class="ws-grid3"><section class="card"><div class="ch-row"><h2 class="ch">Workflow analytics</h2><span class="muted" style="font-size:12px">last 8 weeks</span></div>${analytics}</section>
+  <div class="ws-grid3"><section class="card"><div class="ch-row"><h2 class="ch">Workflow analytics</h2><span class="muted" style="font-size:12px">last 6 weeks</span></div>${analytics}</section>
    <section class="card"><div class="ch-row"><h2 class="ch">${fmt(TODAY, { month: "long", year: "numeric" })}</h2><button class="more" data-view="calendar">Full calendar ›</button></div>${cal}</section></div>
   <section class="card" style="margin-bottom:16px"><div class="ch-row"><h2 class="ch">My to-do board</h2><span class="muted" style="font-size:12px">Your own tasks and mini projects. Your line manager and Prof can see them.</span></div>${board}</section>
   <div class="ws-grid"><section class="card"><h2 class="ch" style="margin-bottom:6px">Recent activity</h2>${feed}</section>

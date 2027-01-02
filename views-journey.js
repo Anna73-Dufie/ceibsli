@@ -147,7 +147,8 @@ function pCard(p) {
        <div style="display:flex;align-items:flex-end"><button class="btn red" data-psave="${p.id}">Save</button></div></div></details>` : ""}
     <div class="notes"><b style="font-size:13.5px">Updates</b>
      ${can ? `<div style="display:flex;gap:8px;margin:8px 0"><label class="sr" for="pu-${p.id}">Add an update</label><input class="input" id="pu-${p.id}" placeholder="What happened? e.g. Demo of HubSpot booked for Tuesday"><button class="btn" data-pnote="${p.id}">Add</button></div>` : ""}
-     ${notes.length ? notes.slice(0, 8).map(n => `<div class="note">${av(n.by, "sm")}<div>${esc(n.note)}<small>${esc(P(n.by).short)} · ${new Date(n.at).toLocaleDateString("en-GB", { day: "numeric", month: "short" })}</small></div></div>`).join("") : `<p class="j-empty">No updates yet.</p>`}</div></article>`;
+     ${notes.length ? notes.slice(0, 8).map(n => `<div class="note">${av(n.by, "sm")}<div>${esc(n.note)}<small>${esc(P(n.by).short)} · ${new Date(n.at).toLocaleDateString("en-GB", { day: "numeric", month: "short" })}</small></div></div>`).join("") : `<p class="j-empty">No updates yet.</p>`}</div>
+    <div class="notes"><div style="display:flex;justify-content:space-between;align-items:center"><b style="font-size:13.5px">Files</b>${can ? `<button class="more" style="font-size:13px" data-fnewp="${p.id}">+ Add a file</button>` : ""}</div>${typeof fForProject === "function" ? (fForProject(p.id) || `<p class="j-empty">No files yet.</p>`) : ""}</div></article>`;
 }
 function vProjects() {
   const L = myProjects();
