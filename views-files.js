@@ -223,7 +223,7 @@ async function fRecGo(a) {
 }
 
 /* ---------- storage ---------- */
-async function fUrl(f, dl) { const { data, error } = await sb.storage.from(F_BUCKET).createSignedUrl(f.path, 3600, dl ? { download: f.name } : undefined); if (error) { toast(error.message); return null; } return data.signedUrl; }
+async function fUrl(f, dl) { const { data, error } = await sb.storage.from(F_BUCKET).createSignedUrl(f.path, 3600, dl ? { download: f.name } : undefined); if (error || !data) { toast((error && error.message) || "Couldn't open the file."); return null; } return data.signedUrl; }
 const fSafe = n => n.normalize("NFKD").replace(/[^\w.\- ]+/g, "").replace(/\s+/g, "_").slice(-120) || "file";
 async function fThumbs() {
   const need = [...document.querySelectorAll("[data-thumb]")].map(b => b.dataset.thumb).filter(id => !S.fThumb[id]); if (!need.length) return;

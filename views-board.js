@@ -33,7 +33,7 @@ const _subB = subscribe; subscribe = function () { _subB(); sb.channel("hub-todo
 
 const progOf = t => { const s = SID[t.session_id]; return s ? (s.family || s.programme || "Other") : "Other"; };
 function wsStat(icon, bg, col, v, l, sub, tr) { return `<div class="ws-stat"><i style="background:${bg};color:${col}">${icon}</i><div><span class="ws-l">${l}</span><b>${v}</b>${tr ? `<span class="ws-tr ${tr.up ? "up" : "down"}">${tr.up ? "↑" : "↓"} ${tr.txt}</span><span class="ws-sub">${tr.vs || "vs last 30 days"}</span>` : sub ? `<span class="ws-sub">${sub}</span>` : ""}</div></div>`; }
-const trendOf = (now, before, goodUp = true) => { if (!now && !before) return null; const pct = before ? Math.round((now - before) / before * 100) : 100; return { up: goodUp ? now >= before : now <= before, txt: `${Math.abs(pct)}%`, raw: pct }; };
+const trendOf = (now, before, goodUp = true) => { if (!now && !before) return null; const pct = before ? Math.round((now - before) / before * 100) : 100; return { up: goodUp ? now >= before : now <= before, txt: before < 3 ? `${Math.abs(now - before)} ${now >= before ? "more" : "fewer"}` : `${Math.abs(pct)}%`, raw: pct }; };
 function lineChart(labels, A, B, la, lb) {
   const W = 560, H = 190, pl = 28, pr = 10, pt = 14, pb = 26, mx = Math.max(4, ...A, ...B), n = labels.length;
   const x = i => pl + (W - pl - pr) * (n === 1 ? 0.5 : i / (n - 1)), y = v => pt + (H - pt - pb) * (1 - v / mx);
