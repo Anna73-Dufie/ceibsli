@@ -2,6 +2,7 @@
 "use strict";
 
 const WHATS_NEW = [
+  "2 Jan 2027: 'Give someone work' on My workspace and Team Progress: line managers and Prof paste a list of tasks, pick the person and the project or programme it comes under, and it lands on that person's to-do board marked 'From …'.",
   "2 Jan 2027: The Customer journey page opens on a Journey map: the five stages as connected cards, what happens at each, your team's part, KPIs on track and gaps, plus a chart of which team works in each stage.",
   "2 Jan 2027: Files now takes photos with your phone camera, receipts (photo, amount, paid to, date), and voice notes with an automatic transcript, summary and actions. You can share a file or a whole folder with chosen colleagues; look under 'Shared with me'.",
   "2 Jan 2027: New Files page (upload documents by folder, share with your department, the whole office or a project; Ask Flow can find them) and a fresh look for My workspace: trend cards, a completed-vs-due chart and a team workload donut.",
