@@ -2,6 +2,7 @@
 "use strict";
 
 const WHATS_NEW = [
+  "2 Jan 2027: Files now takes photos with your phone camera, receipts (photo, amount, paid to, date), and voice notes with an automatic transcript, summary and actions. You can share a file or a whole folder with chosen colleagues; look under 'Shared with me'.",
   "2 Jan 2027: New Files page (upload documents by folder, share with your department, the whole office or a project; Ask Flow can find them) and a fresh look for My workspace: trend cards, a completed-vs-due chart and a team workload donut.",
   "1 Jan 2027: Agree KPIs (line managers and Prof sign off each person's draft KPIs), quarterly Reviews with self-assessment and evidence from Flow, early warnings for tasks that could become emergencies, Mini Projects with members from any team, and a Capacity view.",
   "1 Jan 2027: Performance page: Prof's scorecard on the seven areas, incidents and queries (the person replies in Flow), and Recognition to thank colleagues. KPIs can be Role KPIs or Project (non-role) KPIs.",
